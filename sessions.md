@@ -1331,6 +1331,67 @@ print(f"{len(json_back['reports'])} reports, {n_items} claims exported")
 
 ---
 
+### Session 14 — 2026-11-27/28 — 04 gate reviewed; 04b cells 1–2 (load, monthly, STL, baselines)
+
+**Done**
+- 04 gate: contamination vs capacity threshold answer reviewed; model answer given
+- 04b created. Cell 1 `load_weekly_spend` + index checks; 1b `weekly_to_monthly`
+  (spread each week over 7 days, sum by month, drop partial months, `asfreq("MS")`);
+  1c `decompose_log` (robust STL on log spend) + `summarize_stl`; reflect 1 and 2
+  markdown; cell 2 holdout split, naive + seasonal-naive, `mae`, `mase`
+- PEP 8: 11 formatter findings fixed by hand; `ruff format --diff` and `ruff check`
+  clean; committed cells 1–1c (74396a9). Cell 2 not committed yet
+
+**Results**
+- 156 weeks, $645,756.37; 35 complete months Dec 2023 → Oct 2026
+  (Nov 2023 and Nov 2026 partial, dropped)
+- Resampling by week_start would give 12 of 36 months 5 Mondays (~+15%); month
+  pattern changes yearly → lands in STL remainder (Dec has 5 in 2024 and 2025 → leak)
+- STL: growth Total 1.071, depts 1.065–1.100; low month Dec for all; high Nov
+  (Sales Jul); seasonal strength Total 0.993, depts 0.90–0.96; index Dec 0.72, Nov 1.21
+- Growth: endpoints 1.071, polyfit on full trend 1.073, mean YoY 1.075, raw-log
+  line 1.119 → data realized ~7.1–7.5%/yr (noise vs planted 8%), not endpoint bias
+- Cell 2 (train 29 / test 6, May–Oct 2026), MASE naive 1.75–2.88; seasonal-naive
+  Total 0.81, Eng 0.88, Ops 0.96, Sales 0.93, Fin 1.31, Mkt 1.30
+
+**Errors and fixes**
+- NameError `summarize_stl` → def typo `summarize_stk`; `rebuild`/`rebuilt` mismatch
+- Positivity assert dropped, message left on the NaN assert → restored both
+- `EXPECTED_WEEKS = 156.` (float) → `156`
+- `low_month` shown 12.0 (`.T` upcasts mixed dtypes) → `.astype(int)`; hint
+  `dict[str, float | int]`
+- Ruff notebook diff prints empty headers for unchanged cells after a changed one: noise
+- Edits not visible to ruff until saved (Cmd+S)
+
+**Decisions**
+- Monthly totals by spreading weekly spend over days; complete months only
+- STL on log spend (multiplicative → additive), `robust=True`, `period=12` explicit
+- MASE scale = in-sample seasonal-naive (m=12), training data only
+- Single 6-month holdout for a first look; rolling-origin backtest in cell 5
+- Commit before running `ruff format` (untracked notebook can't be restored)
+
+**Learned**
+- Calendar artifacts: 4 vs 5 Mondays per month is fake seasonality/noise
+- Log transform makes multiplicative seasonality additive for STL
+- Test the explanation: polyfit check ruled out the endpoint-bias story
+- Planted parameter = expected value; one sample realizes less or more
+- MASE < 1 = better than in-sample seasonal-naive; scale from train only
+- `.T` on mixed dtypes upcasts to float; type hints must match reality
+
+**Open items**
+- [ ] Cell 2 reflect: why naive fails May–Oct; seasonal-naive bias direction
+- [ ] Commit cell 2 (+ reflect 2 markdown)
+- [ ] **Next: 04b cell 3, Holt-Winters / ETS** (add to `BASELINES`-style loop)
+- [ ] 04 gate answer reworded into the final markdown cell of 04 (confirm)
+- [ ] `uv add --dev pip`: keep or `uv remove --dev pip`; pyproject/uv.lock uncommitted
+- [ ] 01b re-run: weekday chart + findings (weekend 48%)
+- [ ] 05 start: weekend-lodging flag (option C)
+- [ ] Commit the sessions.md update
+- [ ] Still open from Session 11: drift-test grep, cleanup commit,
+      leftover files (gitignore.txt, sessions_2.md)
+
+---
+
 # Appendix — Full file contents
 Every file created in Session 1, so this document can rebuild the project on its own.
 
