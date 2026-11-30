@@ -1392,6 +1392,65 @@ print(f"{len(json_back['reports'])} reports, {n_items} claims exported")
 
 ---
 
+### Session 15 — 2026-11-29 — 04b cells 2b–3c (bias check, weighting, Holt-Winters)
+
+**Done**
+- 2a ruff E501 fixes (mase signature, pivot line); `ruff check` clean
+- 2b seasonal-naive bias check; 2c spend-weighted decomposition of Total bias;
+  reflection markdown
+- 3a `holt_winters_forecast` (statsmodels `ExponentialSmoothing`, estimated init)
+  with two variants: `hw_mul` (add trend, mul season) and `hw_log` (add/add on
+  Box-Cox λ=0 = log); 3b MASE table + best per series; 3c checks; reflection
+- Commits: 34722d4 (2b–2c), 63d103b (cell 2 baselines); Session 14 notes 5c98b0f;
+  pip kept as a dev dependency (0d3b5f1)
+
+**Results**
+- 2b seasonal-naive under-forecasts every series (%): Eng 7.1, Fin 13.1, Mkt 9.5,
+  Ops 1.3, Sales 4.1, Total 5.7 (≈ one year of growth)
+- 2c Total bias 5.7% = spend-weighted dept bias (simple mean 7.0%); shares Sales
+  39.7, Eng 24.9, Mkt 19.6, Ops 11.9, Fin 3.9
+- 3b MASE (hw_log / hw_mul / snaive): Total 0.39 / 0.40 / 0.81; Eng 0.69 / 0.63 /
+  0.88; Fin 0.36 / 0.47 / 1.31; Mkt 1.08 / 1.04 / 1.30; Ops 0.85 / 0.86 / 0.96;
+  Sales 0.64 / 0.67 / 0.93 → Holt-Winters beats seasonal-naive on every series
+- Gains track 2b bias (trend term fixes bias, not noise); Marketing still > 1
+
+**Errors and fixes**
+- `ruff --fix` / `ruff --check` fail: subcommand required (`ruff check --fix`,
+  `ruff format`); always pass a path
+- E501: continuation lines indented 8 spaces → 4; 87-char pivot line wrapped
+- `ruff check --fix` without a path ran on the whole project (only 04b changed)
+- `git diff` opens a pager: press `q`
+
+**Decisions**
+- Two Holt-Winters variants kept; hw_log vs hw_mul within noise on one holdout →
+  rolling-origin backtest (cell 5) decides
+- Evaluate each department, not just Total (good Total hides bad small depts)
+- Auto-format with `ruff format` after a checkpoint commit; hand-fixing for learning
+
+**Learned**
+- Seasonal-naive repeats last year's level → biased low by about one year of growth
+- An aggregate's error is the spend-weighted average of its parts
+- Ruff: `check` = lint, `format` = layout; `--diff` previews, no flag edits
+- Arguments on their own line indent 4 spaces when `) ->` sits on its own line
+
+**Open items**
+- [ ] Layout fixes in 2a, 3a, 3b (4-space args, `last_season  =`, pivot →
+      `score_table`, 3a signature, 3b `.loc[SERIES]`) or commit + `ruff format`
+- [ ] Type hint: `HW_VARIANTS: dict[str, dict[str, str]]` holds a float
+      (`use_boxcox`) → `dict[str, dict[str, str | float]]`; docstring "Forecast  periods"
+- [ ] Restart Kernel → Run All (most execution counts are empty/out of order)
+- [ ] Commit cells 3a–3c after the clean run
+- [ ] **Next: 04b cell 4, HistGradientBoostingRegressor** (lag, rolling-mean,
+      month features; shift before rolling, no leakage)
+- [ ] Investigate Marketing (MASE > 1 for every model)
+- [ ] 04 gate answer reworded into the final markdown cell of 04 (confirm)
+- [ ] 01b re-run (weekend 48%); 05 start: weekend-lodging flag (option C)
+- [ ] Commit the sessions.md update; decide on untracked `sessions.md.bak5`
+- [ ] Still open from Session 11: drift-test grep, cleanup commit,
+      leftover files (gitignore.txt, sessions_2.md)
+
+---
+
 # Appendix — Full file contents
 Every file created in Session 1, so this document can rebuild the project on its own.
 
