@@ -1451,6 +1451,77 @@ print(f"{len(json_back['reports'])} reports, {n_items} claims exported")
 
 ---
 
+### Session 16 — 2026-11-29/30 — 04b cleanup; cell 4 HGB growth model + month ablation
+
+**Done**
+- Session 15 cleanup: 2a pivot → `score_table`; seasonal-naive docstring period;
+  3a `HW_VARIANTS: dict[str, dict[str, str | float]]` + "Forecast periods";
+  3b header comment; Restart & Run All clean (commits 45cc2ba, 5e706a4)
+- 4a `build_features` (target = YoY log growth; lags 1–3, roll3 on shift(1),
+  month, department) + `training_frame` (pooled, dropna) + leakage checks
+- 4b `fit_growth_model` (HGB: max_iter 200, lr 0.05, depth 3, leaf 5,
+  department categorical); 4c `recursive_growth_forecast` + bottom-up Total,
+  scores into new `all_scores`; 4d checks; 4e month ablation (`features`
+  parameter added to 4b/4c); reflect Q1/Q2 answered in chat
+- Commit 8c91dc2 (cells 4a–4e), ruff format + check clean
+
+**Results**
+- 70 training rows (14 per dept); in-sample growth MAE 0.0166; mean YoY growth 0.083
+- MASE hgb / hw_log / hw_mul / snaive: Total 0.75 / 0.39 / 0.40 / 0.81;
+  Eng 0.82 / 0.69 / 0.63 / 0.88; Fin 0.95 / 0.36 / 0.47 / 1.31;
+  Mkt 0.90 / 1.08 / 1.04 / 1.30; Ops 1.37 / 0.85 / 0.86 / 0.96;
+  Sales 1.27 / 0.64 / 0.67 / 0.93 → HW still best on 5 of 6; hgb loses to
+  snaive on Ops and Sales; first model with Marketing < 1
+- Ablation hgb → hgb_no_month: Eng 0.72, Fin 0.93, Mkt 0.71, Ops 1.06,
+  Sales 1.18 (all depts better); Total 0.75 → 0.80 (worse: dept errors
+  cancelled with month, add up without)
+
+**Errors and fixes**
+- 3b one-method-per-line chain reverted by ruff: fits in 85 chars → joined
+  (no magic trailing comma on method chains). My suggestion, not Michael's error
+- Commands chained without `&&` committed despite failing format check →
+  `ruff format --check` && `ruff check` && add && commit && push
+- `n_iter` → `n_iter_` (fitted attributes end in `_`)
+- `recursive_growth_forecast` missing `dept` argument → "missing 'index'"
+  (positional args shifted left); keyword arguments prevent it
+- `fit_growth_model` ignored its `features` parameter (`train_rows[FEATURES]`)
+  → predict failed "columns are missing: {'month'}"
+- Ruff: `FEATURES =[`, extra docstring blank line, two blank lines around
+  top-level def, I001 (sklearn between pandas and statsmodels), D417
+  (`features` missing from Args)
+
+**Decisions**
+- HGB target = YoY log growth: trees can't extrapolate a growing level;
+  growth is stable and seasonality cancels
+- One pooled model (department categorical); Total bottom-up; recursive strategy
+- New `all_scores` table instead of appending to `scores` (idempotent cell)
+- Drop `month` (5/5 depts better), confirm in the rolling-origin backtest
+- Tune hyperparameters (min_samples_leaf first, then max_iter) in the
+  backtest, never on the single holdout
+
+**Learned**
+- Overfitting: in-sample 0.0166 vs poor holdout; `n_iter_ == max_iter` isn't
+  evidence (early stopping auto-on only above 10k rows)
+- In-sample growth MAE vs 6-step dollar MASE isn't a like-for-like comparison
+- month × department = 60 combos for 70 rows → memorization handle
+- An aggregate's error depends on the direction of its parts' errors
+- Formatter moves line breaks, can't restructure; functions shouldn't
+  read globals that should be parameters; docstrings change with signatures
+
+**Open items**
+- [ ] 4e reflection markdown (Q1 with fixes, Q2, ablation + Total cancellation)
+- [ ] **Next: 04b cell 5, rolling-origin backtest** (hw_log vs hw_mul,
+      hgb vs hgb_no_month, min_samples_leaf / max_iter)
+- [ ] Optional: Args section for `fit_growth_model`; 2c weighted-bias assert
+- [ ] Investigate Marketing (hgb_no_month 0.71 best so far)
+- [ ] 04 gate answer reworded into the final markdown cell of 04 (confirm)
+- [ ] 01b re-run (weekend 48%); 05 start: weekend-lodging flag (option C)
+- [ ] Commit the sessions.md update; decide on untracked `sessions.md.bak5`
+- [ ] Still open from Session 11: drift-test grep, cleanup commit,
+      leftover files (gitignore.txt, sessions_2.md)
+
+---
+
 # Appendix — Full file contents
 Every file created in Session 1, so this document can rebuild the project on its own.
 
