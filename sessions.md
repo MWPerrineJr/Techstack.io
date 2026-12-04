@@ -60,7 +60,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
 | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–4 done; next cell 5 |
+| 04b | spend_forecast | 🔄 cells 1–5 done; next cell 6 |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -114,16 +114,20 @@ _One line each. Date = when decided. Detail in the archive._
 - 11-30 HGB target = YoY log growth; one pooled model; Total bottom-up;
   recursive multi-step
 - 11-30 Tune hyperparameters only in the rolling-origin backtest
+- 12-02 Keep `month` in HGB (backtest overturned the 4e holdout)
+- 12-02 Keep `min_samples_leaf = 5`; no `max_iter` tuning (selection bias
+  on 9 overlapping origins)
+- 12-02 Holt-Winters Total safer than HGB bottom-up Total for the app
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b 4e reflection markdown (Q1 with fixes, Q2, ablation + Total
-      cancellation)
-- [ ] **04b cell 5: rolling-origin backtest** (hw_log vs hw_mul, hgb vs
-      hgb_no_month, min_samples_leaf then max_iter)
-- [ ] Then 04b cells 6 (intervals, 3-month chart) and 7 (MLflow, register)
+- [x] 04b 4e reflection
+- [x] 04b cell 5: rolling-origin backtest (5a–5d)
+- [ ] **04b cell 6: intervals + 3-month chart** (6a champions + backtest
+      error bands, 6b refit + forecast, 6c chart)
+- [ ] Then 04b cell 7 (MLflow, register)
 
 **Small fixes**
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
@@ -159,12 +163,19 @@ _Newest first. Template:_
 **Next:** the first cell for next time
 ```
 
-### 2026-12-02 (Wed) — housekeeping
+### 2026-12-02 (Wed) — housekeeping; 04b cell 5 backtest
 **Done:** removed session backups, `sessions_2.md`, `gitignore.txt`;
 `*.bak*` ignored (f5099e8). `sessions.md` restructured into daily summaries;
 detail archived to `docs/sessions_archive.md`, appendix to `docs/reference.md`.
-Confirmed `TYPESAFE_API_KEY` is in `.env`
-**Next:** 04b 4e reflection, then cell 5 backtest
+Confirmed `TYPESAFE_API_KEY` is in `.env`. 4e reflection; 5a–5c
+rolling-origin backtest (9 origins × 3 mo); 5d min_samples_leaf grid
+(ea6ce5c, a08ecba, 041c372, 8436078, 269cdc8)
+**Results:** keep `month` (holdout overturned); hw_log default, hw_mul for
+Marketing; leaf U-shape, best 12 (dept avg 0.842) but Total 0.45 → 0.53
+**Decisions:** keep leaf 5; no max_iter tuning (selection bias); HW Total
+safer than HGB bottom-up for the app
+**Learned:** one holdout can pick the wrong model; wins of 4–5 of 9 = tie
+**Next:** 04b cell 6 intervals + 3-month chart
 
 ### 2026-11-29/30 (Sun–Mon) — 04b Holt-Winters + HGB (Sessions 15–16)
 **Done:** 2b–2c bias check + spend weighting; 3a–3c Holt-Winters (`hw_mul`,
