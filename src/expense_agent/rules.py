@@ -111,9 +111,7 @@ def check_cap(claim: Claim, policy: Policy) -> Violation | None:
         claim_id=claim.claim_id,
         code="over_cap",
         policy_ref=CAP_POLICY_REFS[claim.category],
-        detail=(
-            f"{claim.category} ${value:,.2f}{unit} over cap ${cap:,.2f}{unit}"
-        ),
+        detail=(f"{claim.category} ${value:,.2f}{unit} over cap ${cap:,.2f}{unit}"),
     )
 
 
@@ -125,9 +123,7 @@ def check_fare_class(claim: Claim, policy: Policy) -> Violation | None:
     if claim.fare_class in rules["allowed_fare_classes"]:
         return None
     min_hours = rules["business_class_min_flight_hours"]
-    long_enough = (
-        claim.flight_hours is not None and claim.flight_hours >= min_hours
-    )
+    long_enough = claim.flight_hours is not None and claim.flight_hours >= min_hours
     if claim.fare_class == "Business" and long_enough and claim.preapproved:
         return None
     return Violation(
@@ -146,9 +142,7 @@ def check_rental_class(claim: Claim, policy: Policy) -> Violation | None:
     """Deny rental cars above the allowed classes (POL-2.5)."""
     if claim.category != "Ground Transport" or claim.rental_class is None:
         return None
-    allowed = policy["categories"]["Ground Transport"][
-        "allowed_rental_classes"
-    ]
+    allowed = policy["categories"]["Ground Transport"]["allowed_rental_classes"]
     if claim.rental_class in allowed:
         return None
     return Violation(
@@ -186,8 +180,7 @@ def check_mileage(claim: Claim, policy: Policy) -> Violation | None:
         code="over_cap",
         policy_ref="POL-2.6",
         detail=(
-            f"${claim.amount:,.2f} > {claim.miles} mi x ${rate}/mi "
-            f"= ${allowed:,.2f}"
+            f"${claim.amount:,.2f} > {claim.miles} mi x ${rate}/mi = ${allowed:,.2f}"
         ),
     )
 
@@ -314,9 +307,7 @@ def check_duplicates(claims: list[Claim]) -> list[Violation]:
     if len(claims) < 2:
         return []  # a duplicate needs two claims
     df = claims_frame(claims)
-    df["original_id"] = df.groupby(DUPLICATE_KEYS)["claim_id"].transform(
-        "first"
-    )
+    df["original_id"] = df.groupby(DUPLICATE_KEYS)["claim_id"].transform("first")
     repeats = df[df.duplicated(DUPLICATE_KEYS, keep="first")]
     return [
         Violation(
@@ -403,9 +394,7 @@ def collect_findings(
     return violations, flags
 
 
-def rule_decision(
-    violation_codes: list[str], flag_codes: list[str]
-) -> Decision:
+def rule_decision(violation_codes: list[str], flag_codes: list[str]) -> Decision:
     """Deny beats review beats approve (POL-4, POL-5)."""
     if violation_codes:
         return "deny"
@@ -430,9 +419,7 @@ def run_rules(claims: list[Claim], policy: Policy) -> pd.DataFrame:
     rows = []
     for claim in claims:
         findings = by_claim[claim.claim_id]
-        violation_codes = [
-            f.code for f in findings if isinstance(f, Violation)
-        ]
+        violation_codes = [f.code for f in findings if isinstance(f, Violation)]
         flag_codes = [f.code for f in findings if isinstance(f, Flag)]
         rows.append(
             {

@@ -37,9 +37,7 @@ def test_violation_codes_match_policy() -> None:
 
 
 @pytest.mark.parametrize("blank", [None, "", "  ", float("nan"), pd.NA])
-def test_blank_purpose_becomes_none(
-    claims: list[Claim], blank: object
-) -> None:
+def test_blank_purpose_becomes_none(claims: list[Claim], blank: object) -> None:
     claim = Claim.model_validate(
         {**claims[0].model_dump(), "business_purpose": blank}
     )

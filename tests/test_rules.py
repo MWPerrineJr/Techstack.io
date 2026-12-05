@@ -103,9 +103,7 @@ def test_lodging_cap(
     nights: int,
     expected: str | None,
 ) -> None:
-    claim = make_claim(
-        "Lodging", city=city, nights=nights, amount=nightly * nights
-    )
+    claim = make_claim("Lodging", city=city, nights=nights, amount=nightly * nights)
     assert code_of(check_cap(claim, policy)) == expected
 
 
@@ -264,9 +262,7 @@ def test_near_cap(
     assert code_of(check_near_cap(claim, policy)) == expected
 
 
-def test_near_cap_hands_off_to_cap(
-    make_claim: MakeClaim, policy: Policy
-) -> None:
+def test_near_cap_hands_off_to_cap(make_claim: MakeClaim, policy: Policy) -> None:
     claim = make_claim("Office Supplies", amount=150.01)
     assert code_of(check_cap(claim, policy)) == "over_cap"
 
@@ -363,9 +359,7 @@ def test_pipeline_vendor_is_review_not_deny(
 def test_pipeline_deny_keeps_its_flags(
     make_claim: MakeClaim, policy: Policy
 ) -> None:
-    claim = make_claim(
-        "Office Supplies", amount=1000.01, receipt_attached=True
-    )
+    claim = make_claim("Office Supplies", amount=1000.01, receipt_attached=True)
     row = run_rules([claim], policy).iloc[0]
     assert row["rule_decision"] == "deny"
     assert "over_cap" in row["violations"]
@@ -381,9 +375,7 @@ def test_run_rules_empty_input(policy: Policy) -> None:
 # --- Golden master: the generated dataset ------------------------------------
 
 
-def test_baseline_on_generated_data(
-    claims: list[Claim], policy: Policy
-) -> None:
+def test_baseline_on_generated_data(claims: list[Claim], policy: Policy) -> None:
     results = run_rules(claims, policy)
     assert len(results) == len(claims) == 330
     assert results["claim_id"].is_unique

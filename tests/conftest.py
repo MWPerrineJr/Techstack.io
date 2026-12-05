@@ -39,8 +39,7 @@ def make_claim_fixture(claims: list[Claim]) -> Callable[..., Claim]:
         base = next((c for c in claims if c.category == category), None)
         if base is None:
             raise ValueError(
-                f"Unknown category {category!r}; "
-                f"valid: {', '.join(categories)}"
+                f"Unknown category {category!r}; valid: {', '.join(categories)}"
             )
         return Claim.model_validate({**base.model_dump(), **changes})
 

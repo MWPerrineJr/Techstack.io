@@ -312,9 +312,7 @@ def clean_item(
     elif category == "Meals":
         c.update(
             merchant=rng.choice(MERCHANTS["Meals"]),
-            amount=money(
-                rng.uniform(18, 0.89 * CAT["Meals"]["daily_per_diem"])
-            ),
+            amount=money(rng.uniform(18, 0.89 * CAT["Meals"]["daily_per_diem"])),
             description="Traveler meals for the day",
         )
     elif category == "Client Meals":
@@ -369,9 +367,7 @@ def clean_item(
             ),
             description=f"{conf} registration",
         )
-        c["business_purpose"] = (
-            f"Attend {conf} for training and customer networking"
-        )
+        c["business_purpose"] = f"Attend {conf} for training and customer networking"
     elif category == "Software":
         v = rng.choice(MERCHANTS["Software"])
         c.update(
@@ -392,18 +388,14 @@ def clean_item(
         c.update(
             merchant=rng.choice(MERCHANTS["Office Supplies"]),
             amount=money(
-                rng.uniform(
-                    8, 0.89 * CAT["Office Supplies"]["per_purchase_cap"]
-                )
+                rng.uniform(8, 0.89 * CAT["Office Supplies"]["per_purchase_cap"])
             ),
             description=rng.choice(SUPPLY_ITEMS),
         )
     # receipts: always for > threshold, mostly for small items
     thr = policy["submission"]["receipt_required_over"]
     if category != "Mileage":
-        c["receipt_attached"] = (
-            True if c["amount"] > thr else rng.random() < 0.8
-        )
+        c["receipt_attached"] = True if c["amount"] > thr else rng.random() < 0.8
     return c
 
 
@@ -417,18 +409,14 @@ def build_reports():
             items: list[dict] = []
             if travel:
                 dest = rng.choice([c for c in CITIES if c != home])
-                start = rand_date(
-                    WINDOW_START, WINDOW_END - timedelta(days=40)
-                )
+                start = rand_date(WINDOW_START, WINDOW_END - timedelta(days=40))
                 while (
                     start.weekday() > 2
                 ):  # trips start Mon–Wed so they end on weekdays
                     start += timedelta(days=1)
                 nights = rng.randint(1, 3)
                 end = start + timedelta(days=nights)
-                is_conf = (
-                    dept in ("Engineering", "Marketing") and rng.random() < 0.4
-                )
+                is_conf = dept in ("Engineering", "Marketing") and rng.random() < 0.4
                 client = rng.choice(CLIENTS)
                 purpose = (
                     f"Attend conference in {dest}"
@@ -441,9 +429,7 @@ def build_reports():
                     clean_item("Lodging", start, dest, purpose, nights=nights)
                 )
                 if is_conf:
-                    items.append(
-                        clean_item("Conference", start, dest, purpose)
-                    )
+                    items.append(clean_item("Conference", start, dest, purpose))
                 for k in range(rng.randint(0, 2)):
                     items.append(
                         clean_item(
@@ -469,9 +455,7 @@ def build_reports():
                 items = items[:5]
                 last = end
             else:
-                month_end = rand_date(
-                    WINDOW_START + timedelta(days=25), WINDOW_END
-                )
+                month_end = rand_date(WINDOW_START + timedelta(days=25), WINDOW_END)
                 title_txt = f"Local expenses through {month_end:%b %d, %Y}"
                 pool = {
                     "Sales": [
@@ -673,9 +657,7 @@ def inject(claims: list[dict], reports: dict) -> None:
                 else ["Client Meals", "Home Office", "Office Supplies"]
             )
             cat = rng.choice(cats)
-            new = clean_item(
-                cat, d, city, purpose, nights=c.get("nights") or 2
-            )
+            new = clean_item(cat, d, city, purpose, nights=c.get("nights") or 2)
             if cat == "Lodging":
                 cap = CAT["Lodging"]["nightly_cap"][tier(city)]
                 nightly = cap * rng.uniform(1.15, 1.6)
@@ -690,9 +672,7 @@ def inject(claims: list[dict], reports: dict) -> None:
                 )
                 note = f"daily meals ${new['amount']} > ${CAT['Meals']['daily_per_diem']}"
             elif cat == "Client Meals":
-                pp = CAT["Client Meals"]["per_person_cap"] * rng.uniform(
-                    1.2, 1.9
-                )
+                pp = CAT["Client Meals"]["per_person_cap"] * rng.uniform(1.2, 1.9)
                 new["amount"] = money(pp * new["attendees"])
                 note = f"per person ${pp:,.2f} > ${CAT['Client Meals']['per_person_cap']}"
             elif cat == "Conference":
@@ -702,8 +682,7 @@ def inject(claims: list[dict], reports: dict) -> None:
                 note = f"${new['amount']} > event cap ${CAT['Conference']['per_event_cap']}"
             elif cat == "Home Office":
                 new["amount"] = money(
-                    CAT["Home Office"]["per_purchase_cap"]
-                    * rng.uniform(1.2, 2.5)
+                    CAT["Home Office"]["per_purchase_cap"] * rng.uniform(1.2, 2.5)
                 )
                 new["description"] = rng.choice(
                     [
@@ -712,7 +691,9 @@ def inject(claims: list[dict], reports: dict) -> None:
                         "Motorized standing desk",
                     ]
                 )
-                note = f"${new['amount']} > ${CAT['Home Office']['per_purchase_cap']}"
+                note = (
+                    f"${new['amount']} > ${CAT['Home Office']['per_purchase_cap']}"
+                )
             else:
                 new["amount"] = money(
                     CAT["Office Supplies"]["per_purchase_cap"]
@@ -760,12 +741,8 @@ def inject(claims: list[dict], reports: dict) -> None:
         elif vtype == "late_submission":
             new = dict(c)
             days_late = rng.randint(65, 120)
-            new["expense_date"] = c["submitted_date"] - timedelta(
-                days=days_late
-            )
-            new["description"] = (
-                new["description"] + " (missed in earlier report)"
-            )
+            new["expense_date"] = c["submitted_date"] - timedelta(days=days_late)
+            new["description"] = new["description"] + " (missed in earlier report)"
             if new["category"] == "Mileage":
                 new["amount"] = money(
                     new["miles"] * mileage_rate(new["expense_date"])
@@ -814,7 +791,9 @@ def inject(claims: list[dict], reports: dict) -> None:
             )
             new = dict(p)
             new.update(description=f"{item} (part 2 of 2)", amount=a2)
-            note = f"split with {claims[j]['claim_id']}: total ${a1 + a2:,.2f} > ${cap}"
+            note = (
+                f"split with {claims[j]['claim_id']}: total ${a1 + a2:,.2f} > ${cap}"
+            )
 
         elif vtype == "personal_extension":
             sat = d
@@ -835,9 +814,7 @@ def inject(claims: list[dict], reports: dict) -> None:
                     flight_hours=round(rng.uniform(2.0, 5.5), 1),
                     preapproved=True,
                 )
-                note = (
-                    f"business class on {new['flight_hours']}h flight (< 6h)"
-                )
+                note = f"business class on {new['flight_hours']}h flight (< 6h)"
             else:
                 new.update(
                     fare_class=rng.choice(["Business", "First"]),
@@ -983,9 +960,7 @@ def main() -> None:
         emp[["employee_id", "employee_name", "department", "manager_id"]],
         on="employee_id",
     )
-    df["report_title"] = df["report_id"].map(
-        lambda r: rep_by_id[r]["report_title"]
-    )
+    df["report_title"] = df["report_id"].map(lambda r: rep_by_id[r]["report_title"])
     df["currency"] = "USD"
     for col in ("expense_date", "submitted_date"):
         df[col] = pd.to_datetime(df[col]).dt.date.astype(str)
@@ -998,9 +973,7 @@ def main() -> None:
     emp.to_csv(out / "employees.csv", index=False)
     imp = df[IMPORT_COLS]
     imp.to_csv(out / "expense_reports.csv", index=False)
-    imp.to_excel(
-        out / "expense_reports.xlsx", index=False, sheet_name="claims"
-    )
+    imp.to_excel(out / "expense_reports.xlsx", index=False, sheet_name="claims")
     df[LABEL_COLS].to_csv(out / "ground_truth_labels.csv", index=False)
 
     # JSON: nested reports -> line_items (the shape an API/app upload would use)
@@ -1078,9 +1051,7 @@ def flags(r):
         cat == "Lodging"
         and r.nights == r.nights
         and r.amount / r.nights
-        > C["Lodging"]["nightly_cap"][
-            "high_cost" if r.city in HC else "standard"
-        ]
+        > C["Lodging"]["nightly_cap"]["high_cost" if r.city in HC else "standard"]
     ):
         f.append("cap")
     if cat == "Meals" and r.amount > 75:
