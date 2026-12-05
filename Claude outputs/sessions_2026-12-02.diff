@@ -1,0 +1,122 @@
+--- sessions.before.md	2026-12-02 15:16:11.445099315 -0600
++++ sessions.md	2026-12-02 15:16:11.512042552 -0600
+@@ -48,8 +48,10 @@
+   false approvals 7.3% (6 of 82, $2,394.30, all personal_extension).
+ - Anomaly model (04): precision 81.8%, recall 32.9%; "no amount" ranker
+   is the candidate for rule-approved claims.
+-- Forecast (04b, 6-month holdout, MASE): Holt-Winters best on 5 of 6
+-  series (Total 0.39); seasonal-naive 0.81 Total; Marketing hardest.
++- Forecast (04b, rolling-origin backtest, 9 origins × 3 months, mean
++  MASE): best per series Eng hw_log 0.66, Fin hw_log 0.90, Mkt hgb 0.84,
++  Ops hw_mul 0.51, Sales hw_log 0.59 (≈ tie with seasonal-naive 0.64),
++  Total hgb 0.45 (fragile) / hw_log 0.60. Gate met on every series.
+ 
+ ## Roadmap
+ | # | Notebook | Status |
+@@ -60,7 +62,7 @@
+ | 02 | generate_receipts (A) | not started |
+ | 03 | policy_rules → `expense_agent.rules` | ✅ |
+ | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
+-| 04b | spend_forecast | 🔄 cells 1–4 done; next cell 5 |
++| 04b | spend_forecast | 🔄 cells 1–5 done (backtest, gate met); next cell 6 |
+ | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
+ | 06 | evaluation | not started |
+ | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
+@@ -79,6 +81,9 @@
+   where code moved
+ - 11-28 Commit before `ruff format`; chain `ruff format --check && ruff
+   check && git add && git commit`
++- 12-02 Formatting flow: checkpoint commit → `ruff format` (fixes) →
++  `ruff check` → commit → reload notebook from disk. `--check` only
++  reports; it never changes the file
+ - 12-02 Daily summaries in this file; git replaces `.bak` copies
+ 
+ **Data and labels**
+@@ -114,16 +119,26 @@
+ - 11-30 HGB target = YoY log growth; one pooled model; Total bottom-up;
+   recursive multi-step
+ - 11-30 Tune hyperparameters only in the rolling-origin backtest
++- 12-02 Backtest: expanding window, 9 origins, 3-month horizon (the app's),
++  min 24 training months; error = forecast − actual
++- 12-02 Decide by paired wins across origins; set the rule before the run;
++  MASE gaps under ~0.05 or 4–5 of 9 wins are ties
++- 12-02 Keep `month` in HGB (backtest reverses the 11-30 holdout ablation)
++- 12-02 Holt-Winters default `hw_log` (Marketing: `hw_mul`)
++- 12-02 HGB `min_samples_leaf` stays 5 (`leaf_12` a candidate for depts);
++  `max_iter` not tuned: more grids on 9 windows add selection bias
++- 12-02 HGB's Total score is fragile (depends on error cancellation);
++  weigh Holt-Winters for Total in model selection (cell 7)
+ 
+ ---
+ 
+ ## Open items
+ **Next**
+-- [ ] 04b 4e reflection markdown (Q1 with fixes, Q2, ablation + Total
+-      cancellation)
+-- [ ] **04b cell 5: rolling-origin backtest** (hw_log vs hw_mul, hgb vs
+-      hgb_no_month, min_samples_leaf then max_iter)
+-- [ ] Then 04b cells 6 (intervals, 3-month chart) and 7 (MLflow, register)
++- [ ] **04b cell 6: prediction intervals + 3-month forecast chart** per
++      department (empirical intervals from the 5b backtest errors)
++- [ ] 04b cell 7: MLflow run per model; pick and register the model per
++      series (Total: HGB vs Holt-Winters, see Decisions)
++- [ ] 04b gate paragraph: when to trust the forecast
+ 
+ **Small fixes**
+ - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
+@@ -131,13 +146,15 @@
+       `test_policy.policy`); "venerated" → "validated"
+ - [ ] `env.example`: `LANGFUSE_HOST` → `LANGFUSE_BASE_URL`
+ - [ ] 01: `CLIENTS` missing Vandelay
+-- [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
++- [ ] 04b 5c: `mean_bias` columns in `model_order` (display only)
++- [ ] Optional: 04b 2c weighted-bias assert
+ 
+ **Before / at 05**
+ - [ ] 04 gate answer into its final markdown cell (confirm)
+ - [ ] 01b re-run (weekend share now 48%)
+ - [ ] Weekend-lodging flag (option C) in rules output
+-- [ ] Investigate Marketing (worst MASE on most models)
++- [ ] Marketing: only HGB beats 1 (0.84; `leaf_12` 0.71); find out why
++      Holt-Winters fails there
+ 
+ **Later**
+ - [ ] 02 receipts (A)
+@@ -159,12 +176,31 @@
+ **Next:** the first cell for next time
+ ```
+ 
+-### 2026-12-02 (Wed) — housekeeping
+-**Done:** removed session backups, `sessions_2.md`, `gitignore.txt`;
+-`*.bak*` ignored (f5099e8). `sessions.md` restructured into daily summaries;
+-detail archived to `docs/sessions_archive.md`, appendix to `docs/reference.md`.
+-Confirmed `TYPESAFE_API_KEY` is in `.env`
+-**Next:** 04b 4e reflection, then cell 5 backtest
++### 2026-12-02 (Wed) — housekeeping; 04b rolling-origin backtest (5a–5d)
++**Done:** backups and leftovers removed, `*.bak*` ignored (f5099e8);
++`sessions.md` → daily summaries + `docs/sessions_archive.md` +
++`docs/reference.md` (c023832); 01/01b/03/04 formatted at 85 chars
++(795606a). 04b: 4e reflection (ea6ce5c); 5a origins + `Forecaster`
++interface with golden check, 5b 810-row backtest, 5c summary + paired
++verdicts, 5d `min_samples_leaf` grid; `HGB_PARAMS` + `params` argument in
++4b/5a (a08ecba, 041c372, 8436078, 269cdc8)
++**Results:** keep `month`: no-month wins 2–4 of 9 on most series (Mkt
+++0.21, Ops +0.19, Total +0.13 worse). Bias signs identical with and
++without `month` → 4e cancellation story not supported. `hw_log` wins
++Finance 8/9, Sales 7/9. Leaf grid dept average 0.915 / 0.902 / 0.875 /
++0.842 / 0.896 (3/5/8/12/20): U-shape, but `leaf_12` beats `leaf_5` on only
++2 of 6; Total swings 0.45 → 0.59
++**Decisions:** keep `month`; `hw_log` default; leaf 5; skip `max_iter`
++(see Decisions log)
++**Errors → lessons:** global `params` from the 3a loop leaked into
++`hgb_forecaster` (LEGB lookup); the `unknown`-settings check caught it ·
++backslash inside a string → wrap in parentheses · `ruff format --check`
++only reports · ruff cell numbers count markdown cells: search instead ·
++`.isna().le(0)` chained the wrong thing: `a.isna() | a.le(0)`
++**Learned:** one holdout can pick the wrong feature set; overlapping
++origins ≈ 3 independent samples, so compare paired; tuning on the scoring
++windows is optimistic; write claims as testable predictions
++**Next:** 04b cell 6, prediction intervals + 3-month chart
+ 
+ ### 2026-11-29/30 (Sun–Mon) — 04b Holt-Winters + HGB (Sessions 15–16)
+ **Done:** 2b–2c bias check + spend weighting; 3a–3c Holt-Winters (`hw_mul`,
