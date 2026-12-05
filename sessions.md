@@ -118,14 +118,21 @@ _One line each. Date = when decided. Detail in the archive._
   recursive multi-step
 - 11-30 Tune hyperparameters only in the rolling-origin backtest
 - 12-04 Champions: hw_log; hw_mul for Marketing and Operations
+  (superseded 12-05: Operations → hw_log)
 - 12-04 80% bands = 10th/90th pct of champion backtest log(actual/forecast),
   pooled over steps (27 per series)
 - 12-04 No point-forecast bias correction (option A); the band carries bias
 - 12-04 Reconciliation: backtest bottom-up Total before choosing
 - 12-02 Keep `month` in HGB (backtest overturned the 4e holdout)
 - 12-02 Keep `min_samples_leaf = 5`; no `max_iter` tuning (selection bias
-  on 9 overlapping origins)
+  on 9 overlapping origins) (leaf superseded 12-05 → 12; no `max_iter`
+  tuning still holds)
 - 12-02 Holt-Winters Total safer than HGB bottom-up Total for the app
+- 12-05 Champion rule: hw_log default; challenger needs lower mean MASE
+  and >= 7 of 9 backtest wins (Marketing hw_mul passes; Operations, Total
+  stay hw_log)
+- 12-05 HGB `min_samples_leaf = 12`: after the generator fix it wins >= 7
+  of 9 vs leaf 5 on 4 of 6 series (the pre-set 5d rule); HGB not deployed
 
 ---
 
