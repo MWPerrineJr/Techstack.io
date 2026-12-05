@@ -41,26 +41,27 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 
 **Data facts (generated, seed 42).** 100 reports, 330 claims, 82 out of
 policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
-156 weeks × 5 depts → 35 complete months (Dec 2023 → Oct 2026).
+1,092 daily rows (156 weeks) × 5 depts → 35 complete months (Dec 2023 → Oct 2026).
 
 **Baselines to beat.**
 - Rules (03): 237 / 62 / 31; catches 59 of 82; 0 false positives;
   false approvals 7.3% (6 of 82, $2,394.30, all personal_extension).
 - Anomaly model (04): precision 81.8%, recall 32.9%; "no amount" ranker
   is the candidate for rule-approved claims.
-- Forecast (04b, 6-month holdout, MASE): Holt-Winters best on 5 of 6
-  series (Total 0.39); seasonal-naive 0.81 Total; Marketing hardest.
+- Forecast (04b, 6-month holdout, MASE): Holt-Winters best on all 6
+  series (Total hw_log 0.34); seasonal-naive 0.75 Total; Marketing hardest.
+  Backtest champions: hw_log, hw_mul for Marketing.
 
 ## Roadmap
 | # | Notebook | Status |
 |---|---|---|
 | 00 | setup (keys, Langfuse, model smoke test) | ✅ |
-| 01 | generate_data (+ section 7 spend history) | ✅ (12-04 daily history; uncommitted) |
-| 01b | explore_data (stats, charts, findings) | ✅ (re-run pending) |
+| 01 | generate_data (+ section 7 spend history) | ✅ (daily history, 12-05) |
+| 01b | explore_data (stats, charts, findings) | ✅ (re-run 12-05) |
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
 | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–6 done on old data; re-run after generator fix |
+| 04b | spend_forecast | 🔄 cells 1–6 ✅ on daily history; cell 7 (MLflow) next |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -138,32 +139,28 @@ _One line each. Date = when decided. Detail in the archive._
 
 ## Open items
 **Next**
-- [ ] **Generator fix (daily history):** 01 ✅ run, 01b cell 2 ✅, 04b 1a/1b ✅;
-      04b Restart & Run All, fix asserts, compare 5c / 6b to old; commit
-      01, 01b, 04b separately (check why `expense_reports.xlsx` changed)
 - [ ] 04b 5: add bottom-up Total candidate; choose reconciliation; re-run 6
-- [ ] 04b cell 6 reflection (after re-run), then cell 7 (MLflow, register)
+- [ ] 04b cell 7: MLflow runs, register champions
 
 **Small fixes**
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
 - [ ] `env.example`: `LANGFUSE_HOST` → `LANGFUSE_BASE_URL`
-- [ ] 01 7a: `dayofweek` → `day_of_week` (pandas deprecation)
-- [ ] 04b: "superseded" note on the markdown after 1b; 01b finding 4
-      (peak month) rewrite after the fix
 - [ ] 01: `CLIENTS` missing Vandelay
+- [ ] `rules.py` line 114: drop redundant parens in `detail=(f"...")` (+ pytest)
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 
 **Before / at 05**
 - [ ] 04 gate answer into its final markdown cell (confirm)
-- [ ] 01b re-run (weekend share now 48%)
 - [ ] Weekend-lodging flag (option C) in rules output
 - [ ] Investigate Marketing (worst MASE on most models)
 
 **Later**
 - [ ] 02 receipts (A)
 - [ ] `validate.py` PEP 8 refactor exercise (`docs/reference.md`)
+- [ ] Optional: head-to-head wins table, HGB vs each champion (HGB not
+      promoted; leaf-12 scores optimistic)
 - [ ] Product name: "ClaimGuard" under consideration (package stays
       `expense_agent`)
 
@@ -180,6 +177,26 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-05 (Sat) — generator fix re-run; rules, leaf 12, cleanup
+**Done:** generator fix committed (db94bde) + typo fixes (37fae3c, 96af8db);
+Operations → hw_log (cd18806); ruff format notebooks (842b117) and the
+79→85 backlog in src/tests/reference (34b32d8, 90 passed); archive excluded
+from ruff (e33fe21); decisions logged (9006348); HGB leaf 12 + reflections
+rewritten for the new data (19806f1, 1d95d62)
+**Results:** Decembers now grow (11.4k → 11.9k → 12.3k); Dec 2026 forecast
+$13.6k (+10.6% YoY), was $14.1k. Holdout Total hw_log 0.34. Backtest: HGB
+leaf 12 beats leaf 5 ≥7/9 on 4 of 6 series; Operations hw_log/hw_mul tie
+**Decisions:** champion rule (hw_log default; challenger needs lower MASE
+and ≥7/9 wins); Operations hw_log; HGB leaf 12, not promoted
+**Errors → lessons:** recommended keeping leaf 5 without re-checking the
+pre-set rule on new data; zsh treats `#` comments as arguments; pasted
+reflections into the wrong cell, so read the rendered cell and its
+neighbors
+**Learned:** set decision rules before looking, and re-check them when the
+data changes; predict which outputs should move before re-running; a
+formatter commit needs green tests
+**Next:** 04b cell 5 bottom-up Total candidate, or cell 7 MLflow
 
 ### 2026-12-04 (Fri) — 04b cell 6 outlook; generator daily-history fix
 **Done:** sessions log (bc07172); 04b 6a champions + backtest-error bands,
