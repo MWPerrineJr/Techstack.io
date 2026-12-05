@@ -1,6 +1,6 @@
 # Techstack.io Expense Reporter & Approval Tool — Session Log
 
-Owner: Michael Perrine · Folder: `~/Techstack.io` · Repo: git (main)
+Owner: Michael Perrine · Folder: `~/Techstack.io` · Repo: git (master)
 
 **How this file works**
 - One **daily summary** per working day, newest first, ~10–15 lines.
@@ -55,12 +55,12 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | # | Notebook | Status |
 |---|---|---|
 | 00 | setup (keys, Langfuse, model smoke test) | ✅ |
-| 01 | generate_data (+ section 7 spend history) | ✅ |
+| 01 | generate_data (+ section 7 spend history) | ✅ (12-04 daily history; uncommitted) |
 | 01b | explore_data (stats, charts, findings) | ✅ (re-run pending) |
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
 | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–5 done; next cell 6 |
+| 04b | spend_forecast | 🔄 cells 1–6 done on old data; re-run after generator fix |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -87,6 +87,8 @@ _One line each. Date = when decided. Detail in the archive._
 - 11-19 Label-aware rates never tune 03 rules or 04 features
 - 11-27 Fix the generator, not just add a rule; separate RNG stream per
   change (weekend patterns use `Random(SEED + 1)`)
+- 12-04 Spend history is daily: seasonality by each day's own month, noise
+  drawn once per week (same draws as before); fixes Nov → Dec leak
 
 **Rules engine (03)**
 - 11-20 Violation = deny with citation; Flag = review (prohibited_hint,
@@ -108,12 +110,18 @@ _One line each. Date = when decided. Detail in the archive._
 
 **Forecasting (04b)**
 - 11-28 Monthly totals by spreading weekly spend over days; complete months
+  (superseded 12-04: daily data, plain monthly sum)
 - 11-28 STL on log spend, robust, period 12; MASE scale = in-sample
   seasonal-naive (m=12)
 - 11-29 Evaluate every department, not just Total
 - 11-30 HGB target = YoY log growth; one pooled model; Total bottom-up;
   recursive multi-step
 - 11-30 Tune hyperparameters only in the rolling-origin backtest
+- 12-04 Champions: hw_log; hw_mul for Marketing and Operations
+- 12-04 80% bands = 10th/90th pct of champion backtest log(actual/forecast),
+  pooled over steps (27 per series)
+- 12-04 No point-forecast bias correction (option A); the band carries bias
+- 12-04 Reconciliation: backtest bottom-up Total before choosing
 - 12-02 Keep `month` in HGB (backtest overturned the 4e holdout)
 - 12-02 Keep `min_samples_leaf = 5`; no `max_iter` tuning (selection bias
   on 9 overlapping origins)
@@ -123,17 +131,20 @@ _One line each. Date = when decided. Detail in the archive._
 
 ## Open items
 **Next**
-- [x] 04b 4e reflection
-- [x] 04b cell 5: rolling-origin backtest (5a–5d)
-- [ ] **04b cell 6: intervals + 3-month chart** (6a champions + backtest
-      error bands, 6b refit + forecast, 6c chart)
-- [ ] Then 04b cell 7 (MLflow, register)
+- [ ] **Generator fix (daily history):** 01 ✅ run, 01b cell 2 ✅, 04b 1a/1b ✅;
+      04b Restart & Run All, fix asserts, compare 5c / 6b to old; commit
+      01, 01b, 04b separately (check why `expense_reports.xlsx` changed)
+- [ ] 04b 5: add bottom-up Total candidate; choose reconciliation; re-run 6
+- [ ] 04b cell 6 reflection (after re-run), then cell 7 (MLflow, register)
 
 **Small fixes**
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
 - [ ] `env.example`: `LANGFUSE_HOST` → `LANGFUSE_BASE_URL`
+- [ ] 01 7a: `dayofweek` → `day_of_week` (pandas deprecation)
+- [ ] 04b: "superseded" note on the markdown after 1b; 01b finding 4
+      (peak month) rewrite after the fix
 - [ ] 01: `CLIENTS` missing Vandelay
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 
@@ -162,6 +173,22 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-04 (Fri) — 04b cell 6 outlook; generator daily-history fix
+**Done:** sessions log (bc07172); 04b 6a champions + backtest-error bands,
+6b refit + 3-month outlook, 6c chart (6bfcbe6). Generator fix in progress
+(uncommitted): 01 7a daily rows + leak check, 01b cell 2, 04b 1a/1b
+**Results:** bands skewed by bias (Finance −2/+26%, Total −6/+10%); Total vs
+dept sum ±1.5%. Dec 2026 forecast $14.1k vs flat actual Decembers ≈$12.25k
+→ cause: seasonality keyed to `week_start` month leaked Nov 1.25 into Dec.
+New 7a: 5,460 rows, 30 mid-week month starts no leak, +16.3% YoY, 1.08x
+**Decisions:** champions; pooled bands; option A; daily history;
+backtest bottom-up Total first
+**Errors → lessons:** backtest held only one December forecast, so bands
+said nothing about December; 01b's "observed Oct peak" was the same leak
+**Learned:** intervals from backtest errors (conformal idea); boolean masks
+`df[df[col] == x]`; calendar effects are real features of spend data
+**Next:** 04b Restart & Run All on the new data
 
 ### 2026-12-02 (Wed) — housekeeping; 04b cell 5 backtest
 **Done:** removed session backups, `sessions_2.md`, `gitignore.txt`;
