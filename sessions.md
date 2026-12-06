@@ -134,12 +134,16 @@ _One line each. Date = when decided. Detail in the archive._
   stay hw_log)
 - 12-05 HGB `min_samples_leaf = 12`: after the generator fix it wins >= 7
   of 9 vs leaf 5 on 4 of 6 series (the pre-set 5d rule); HGB not deployed
+- 12-05 Bottom-up Total (sum of dept champions) fails the rule: best mean
+  MASE 0.39 vs 0.47 but 4 of 9 wins (gain from 3 origins); hw_log Total
+  stays. 5e `DEPT_CHAMPIONS` must match 6a (assert)
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b 5: add bottom-up Total candidate; choose reconciliation; re-run 6
+- [ ] 04b 5f: proportional reconciliation (scale depts to hw_log Total),
+      tested like 5e; then choose reconciliation and re-run 6
 - [ ] 04b cell 7: MLflow runs, register champions
 
 **Small fixes**
@@ -183,20 +187,26 @@ _Newest first. Template:_
 Operations → hw_log (cd18806); ruff format notebooks (842b117) and the
 79→85 backlog in src/tests/reference (34b32d8, 90 passed); archive excluded
 from ruff (e33fe21); decisions logged (9006348); HGB leaf 12 + reflections
-rewritten for the new data (19806f1, 1d95d62)
+rewritten for the new data (19806f1, 1d95d62); 5e bottom-up Total
+backtest + reflection, 6a sync assert (db5226b)
 **Results:** Decembers now grow (11.4k → 11.9k → 12.3k); Dec 2026 forecast
 $13.6k (+10.6% YoY), was $14.1k. Holdout Total hw_log 0.34. Backtest: HGB
-leaf 12 beats leaf 5 ≥7/9 on 4 of 6 series; Operations hw_log/hw_mul tie
+leaf 12 beats leaf 5 ≥7/9 on 4 of 6 series; Operations hw_log/hw_mul tie.
+5e bottom-up Total: mean MASE 0.39 (best) vs hw_log 0.47, but 4/9 wins;
+big wins at Jan, Jul, Aug 2026 origins only
 **Decisions:** champion rule (hw_log default; challenger needs lower MASE
-and ≥7/9 wins); Operations hw_log; HGB leaf 12, not promoted
+and ≥7/9 wins); Operations hw_log; HGB leaf 12, not promoted; bottom-up
+Total fails the rule, hw_log Total stays
 **Errors → lessons:** recommended keeping leaf 5 without re-checking the
 pre-set rule on new data; zsh treats `#` comments as arguments; pasted
 reflections into the wrong cell, so read the rendered cell and its
-neighbors
+neighbors; Claude guessed 5e wins came from December windows, but
+the per-origin diffs showed otherwise, so check hypotheses before writing them up
 **Learned:** set decision rules before looking, and re-check them when the
 data changes; predict which outputs should move before re-running; a
-formatter commit needs green tests
-**Next:** 04b cell 5 bottom-up Total candidate, or cell 7 MLflow
+formatter commit needs green tests; a mean can be carried by a few
+windows, so pair it with a win count (skewed paired differences)
+**Next:** 04b 5f proportional reconciliation, then cell 7 MLflow
 
 ### 2026-12-04 (Fri) — 04b cell 6 outlook; generator daily-history fix
 **Done:** sessions log (bc07172); 04b 6a champions + backtest-error bands,
