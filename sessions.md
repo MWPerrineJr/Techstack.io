@@ -61,7 +61,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
 | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–6 ✅ on daily history; cell 7 (MLflow) next |
+| 04b | spend_forecast | 🔄 cells 1–6, 5f, 7a ✅; 7b–7c (register champion) next |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -137,16 +137,24 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-05 Bottom-up Total (sum of dept champions) fails the rule: best mean
   MASE 0.39 vs 0.47 but 4 of 9 wins (gain from 3 origins); hw_log Total
   stays. 5e `DEPT_CHAMPIONS` must match 6a (assert)
+- 12-06 5f top-down (depts scaled to hw_log Total) fails the rule in 0 of
+  5 depts → option A: no reconciliation, each series keeps its champion;
+  the Forecast page notes that depts ≠ Total (−1.3% to +1.5%)
+- 12-06 MLflow: one run per backtested model, tagged `data_version`,
+  skipped if already logged; metrics are backtest, not holdout
+- 12-06 Registry plan: champions as one pyfunc model
+  `spend_forecast@champion`; MLflow 3 uses `name=`, not `artifact_path`
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b 5f: proportional reconciliation (scale depts to hw_log Total),
-      tested like 5e; then choose reconciliation and re-run 6
-- [ ] 04b cell 7: MLflow runs, register champions
+- [ ] 04b 7b: refit champions on 35 months, pyfunc model with 80% bands,
+      register `spend_forecast@champion` (MLflow 3.18)
+- [ ] 04b 7c: load `models:/spend_forecast@champion`, golden check vs 6b
 
 **Small fixes**
+- [ ] 04b 7a header: "Mlflow" → "MLflow"
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
@@ -181,6 +189,28 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-06 (Sun) — 04b 5f reconciliation; 7a MLflow backtest runs
+**Done:** 5f top-down reconciliation + reflection, 5e blank line (7e0240e);
+5e coherence check fixed (74d764b); `import mlflow` in 1a, 7a one MLflow
+run per backtested model, 7 runs (b052604)
+**Results:** 5f scale factor always < 1 (0.947–0.999, median 0.982); 0 of
+5 depts pass: helps over-forecast depts (Eng 0.685 → 0.675, Sales 0.598 →
+0.593, 6 of 9 wins), hurts under-forecast ones (Mkt 1.13 → 1.25, 2 of 9);
+Operations bias +1.8% → −0.01% but MASE 0.50 → 0.60. 7a: hw_top_down Total
+= hw_log 0.467 (as designed); champion line-up dept mean 0.748
+**Decisions:** option A, no reconciliation; MLflow runs keyed by
+`data_version` with a skip guard; backtest metrics, not holdout
+**Errors → lessons:** `pd.DataFrameIndex` typo failed at `def` time (hints
+are evaluated then on 3.12), so run `ruff check` before running a cell;
+the 5e assert compared Total with itself and could never fail, so ask
+"what bug would make this fail?"; cells must not end in a blank line;
+close the notebook before `ruff format` or the autosave undoes it
+**Learned:** one scale factor can't fix errors in opposite directions;
+near-zero bias is not accuracy (signed errors cancel, MASE doesn't); an
+experiment record answers "why this model?" without re-running
+**Next:** 04b 7b: refit champions, log one pyfunc model, register
+`spend_forecast@champion`; then 7c load-back golden check
 
 ### 2026-12-05 (Sat) — generator fix re-run; rules, leaf 12, cleanup
 **Done:** generator fix committed (db94bde) + typo fixes (37fae3c, 96af8db);
