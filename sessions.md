@@ -51,6 +51,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 - Forecast (04b, 6-month holdout, MASE): Holt-Winters best on all 6
   series (Total hw_log 0.34); seasonal-naive 0.75 Total; Marketing hardest.
   Backtest champions: hw_log, hw_mul for Marketing.
+  Registered: `spend_forecast` v1 `@champion` (12-08).
 
 ## Roadmap
 | # | Notebook | Status |
@@ -61,7 +62,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
 | 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–6, 5f, 7a ✅; 7b–7c (register champion) next |
+| 04b | spend_forecast | 🔄 cells 1–7 ✅; gate reflection in review (12-08) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -144,17 +145,25 @@ _One line each. Date = when decided. Detail in the archive._
   skipped if already logged; metrics are backtest, not holdout
 - 12-06 Registry plan: champions as one pyfunc model
   `spend_forecast@champion`; MLflow 3 uses `name=`, not `artifact_path`
+- 12-08 Tracking URI `sqlite:///` + absolute path (4 slashes), asserted
+  before any MLflow write
+- 12-08 Deploy: one pyfunc `SpendForecastModel` (fitted champions + 6a
+  bands), horizon capped at 3 (bands only measured 1–3 months); v1
+  `@champion`, version tagged `data_version`; re-run skips
+- 12-08 Class is cloudpickled from the notebook for now; move to
+  `src/expense_agent/forecast.py` (models from code) at the app stage
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b 7b: refit champions on 35 months, pyfunc model with 80% bands,
-      register `spend_forecast@champion` (MLflow 3.18)
-- [ ] 04b 7c: load `models:/spend_forecast@champion`, golden check vs 6b
+- [ ] 04b gate reflection: finish Q1/Q2/Q5 revisions; commit 7b, 7c and
+      the reflection (one change per commit)
+- [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
-- [ ] 04b 7a header: "Mlflow" → "MLflow"
+- [ ] 04b 6b header: "35 month" → "35 months"
+- [ ] 04b 7b skip message: `V{version}` → `v{version}`
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
@@ -173,6 +182,8 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] `validate.py` PEP 8 refactor exercise (`docs/reference.md`)
 - [ ] Optional: head-to-head wins table, HGB vs each champion (HGB not
       promoted; leaf-12 scores optimistic)
+- [ ] Move `SpendForecastModel` to `src/expense_agent/forecast.py` (app
+      stage; models from code)
 - [ ] Product name: "ClaimGuard" under consideration (package stays
       `expense_agent`)
 
@@ -189,6 +200,35 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-08 (Tue) — 04b 7a URI fix; 7b–7c model registry; gate
+**Done:** 7a absolute tracking URI + assert, KeyError message, header
+(7dcf4da); 7 backtest runs re-logged to root `mlflow.db`; stray
+`notebooks/Users/mlflow.db` + 7 orphaned `mlruns/` folders deleted
+(approved). 7b `SpendForecastModel` pyfunc registered as `spend_forecast`
+v1 `@champion`; 7c registry load-back; gate reflection drafted
+(7b, 7c, reflection not yet committed)
+**Results:** v1 reproduces the 6b outlook exactly, in memory and from the
+registry; input schema `['horizon']`; horizon > 3 refused; 7a line-up
+unchanged (hw_log Total 0.467). Backtest forecasts start Dec 2025 → Aug
+2026: November never forecast, December once (1 month ahead), so the
+deployed Nov–Jan months are the least tested
+**Decisions:** absolute URI asserted before writes; one pyfunc, horizon
+cap 3, version tagged `data_version`, skip guard; class moves to `src` at
+app stage
+**Errors → lessons:** `sqlite://` + `/Users/...` = 3 slashes = relative
+path → silent second DB, so assert the URI before any write; Claude
+compared `ModelVersion.version` (int from SQLite, annotated str) with a
+str, so normalize ID types and check what an API actually returns; the
+browser port must match the `Uvicorn running on` line; IntelliCode is
+deprecated (uninstall it)
+**Learned:** tracking = what you tried, registry = what's deployed; aliases
+let the app load `@champion` without knowing which models are inside;
+check a model before registering it; an 80% band should miss ~1 month in
+5, so alert on repeated same-side misses; cloudpickle carries the class,
+not the environment
+**Next:** finish + commit the 04b gate reflection; then "Before / at 05"
+(04 gate markdown, weekend-lodging flag, Marketing)
 
 ### 2026-12-06 (Sun) — 04b 5f reconciliation; 7a MLflow backtest runs
 **Done:** 5f top-down reconciliation + reflection, 5e blank line (7e0240e);
