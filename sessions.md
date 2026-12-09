@@ -35,7 +35,7 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
-(`data`, `paths`, `policy`, `models`, `rules`) · tests `tests/` (90 passed)
+(`data`, `paths`, `policy`, `models`, `rules`) · tests `tests/` (101 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -61,8 +61,8 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 01b | explore_data (stats, charts, findings) | ✅ (re-run 12-05) |
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ |
-| 04 | anomaly_model (B, C) | ✅ (gate markdown pending) |
-| 04b | spend_forecast | 🔄 cells 1–7 ✅; gate reflection in review (12-08) |
+| 04 | anomaly_model (B, C) | ✅ |
+| 04b | spend_forecast | ✅ (gate closed 12-09) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -82,6 +82,8 @@ _One line each. Date = when decided. Detail in the archive._
 - 11-28 Commit before `ruff format`; chain `ruff format --check && ruff
   check && git add && git commit`
 - 12-02 Daily summaries in this file; git replaces `.bak` copies
+- 12-09 Full gate (`ruff format --check && ruff check && pytest`) on every
+  code commit; git commits from Mac Terminal only
 
 **Data and labels**
 - 11-18 Analytics + forecasting added (01 §7, 01b, 04b, app pages);
@@ -102,6 +104,9 @@ _One line each. Date = when decided. Detail in the archive._
 - 11-23 POL-5.3: missing purpose → 03 Flag; vague purpose → agent (05)
 - 11-23 Tests hard-code policy numbers; rules read them from YAML
 - 11-26 Notebook 03 = demo/scoring; code in `src/`, tests in `tests/`
+- 12-09 Weekend lodging (option C) = `Hint` finding type (POL-3.7,
+  expense_date Sat/Sun, 04g definition); `run_rules` adds `hints`;
+  `rule_decision` never sees hints
 
 **Anomaly model (04)**
 - 11-26 `contamination="auto"`; threshold from review capacity (top 10%)
@@ -152,18 +157,18 @@ _One line each. Date = when decided. Detail in the archive._
   `@champion`, version tagged `data_version`; re-run skips
 - 12-08 Class is cloudpickled from the notebook for now; move to
   `src/expense_agent/forecast.py` (models from code) at the app stage
+- 12-09 7a `logged_runs` keeps backtest runs only (7b deploy run shares
+  the tag); from 05, tag every run with a role (`stage`)
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b gate reflection: finish Q1/Q2/Q5 revisions; commit 7b, 7c and
-      the reflection (one change per commit)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
-- [ ] 04b 6b header: "35 month" → "35 months"
-- [ ] 04b 7b skip message: `V{version}` → `v{version}`
+- [ ] 04 cell 5: MLflow skip guard (5 duplicate run pairs in
+      `04_anomaly_model`)
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
@@ -173,8 +178,7 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 
 **Before / at 05**
-- [ ] 04 gate answer into its final markdown cell (confirm)
-- [ ] Weekend-lodging flag (option C) in rules output
+- [ ] Weekend-lodging hint: step 4 (03 cell 8 report, re-run 03/04, commit)
 - [ ] Investigate Marketing (worst MASE on most models)
 
 **Later**
@@ -200,6 +204,35 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-09 (Wed) — 04b gate closed; weekend-lodging hint (option C)
+**Done:** 04b gate reflection Q1/Q2/Q5 + verdict, stray cell, ruff format
+7a–7b (8405754); lint fixes (4764850); 7a `logged_runs` backtest-only
+(7738a5f); typos 6b/7b (0781169); 04 Aside: what `contamination="auto"`
+does and why (f2fef60). Weekend-lodging hint: `Hint` type (481a06b),
+`check_weekend_lodging` + `HINT_RULES` (feb8072), `run_rules` `hints`
+column (2ec3f1a). Step 4 (03 cell 8 hint report, re-run 03/04) open
+**Results:** 101 tests pass; golden master unchanged 237 / 62 / 31; 25
+rule-approved claims carry `weekend_lodging` = the 04g count (rule in
+`src/` and 04 mask agree independently). 04b Restart & Run All clean
+**Decisions:** Hint = third finding type, never passed to
+`rule_decision`; weekend = expense_date Sat/Sun (04g definition, Friday
+test pins it); hints cited in `policy_refs`/`details`
+**Errors → lessons:** 7a assert failed on re-run because 7b's deploy run
+shares the experiment + `data_version` tag, so a check that passes once
+can fail when later cells add state, and Restart & Run All is the test;
+yesterday's commit skipped lint, so run the full gate (`ruff format
+--check && ruff check && pytest`) for every code commit; MASE > 1 means
+errors > the in-sample seasonal-naive scale, not "lost to seasonal-naive";
+bare `assert x` can't tell an expected None from a miss, so always
+`== expected`; Markdown bullets need `- ` flush left, not `**` or a
+4-space indent; new Terminal = venv not active (`pytest` not found)
+**Learned:** contamination from the true prevalence leaks labels, so set
+it from something known in production (capacity) or use a label-free
+default; TDD red → green proves a test tests something; isort
+order-by-type (CONSTANTS, Classes, functions)
+**Next:** step 4: 03 cell 8 hint report, Restart & Run All 03 and 04,
+commit; then Marketing investigation
 
 ### 2026-12-08 (Tue) — 04b 7a URI fix; 7b–7c model registry; gate
 **Done:** 7a absolute tracking URI + assert, KeyError message, header
