@@ -295,7 +295,7 @@ def test_missing_purpose(
     [
         ("Lodging", date(2026, 1, 3), "weekend_lodging"),  # Saturday
         ("Lodging", date(2026, 1, 4), "weekend_lodging"),  # Sunday
-        ("Lodging", date(2026, 1, 2), None),  # Friday:: the 04g definition
+        ("Lodging", date(2026, 1, 2), None),  # Friday: the 04g definition
         ("Lodging", date(2026, 1, 5), None),  # Monday
         ("Meals", date(2026, 1, 3), None),  # weekend, but not lodging
     ],
@@ -402,6 +402,29 @@ def test_pipeline_deny_keeps_its_flags(
     assert "high_value" in row["flags"]  # Session 7: flags stay on denies
 
 
+def test_pipeline_hint_never_changes_decision(
+    make_claim: MakeClaim, policy: Policy
+) -> None:
+    def lodging(claim_id: str, day: date) -> Claim:
+        """Same lodging claim on a given day, submitted 5 days later."""
+        return make_claim(
+            "Lodging",
+            claim_id=claim_id,
+            expense_date=day,
+            submitted_date=day + timedelta(days=5),
+        )
+
+    rows = run_rules(
+        [lodging("T-WED", date(2026, 1, 7)), lodging("T-SAT", date(2026, 1, 3))],
+        policy,
+    ).set_index("claim_id")
+    assert rows.at["T-WED", "hints"] == []
+    assert rows.at["T-SAT", "hints"] == ["weekend_lodging"]
+    assert "weekend_lodging" not in rows.at["T-SAT", "flags"]
+    assert rows.at["T-SAT", "rule_decision"] == rows.at["T-WED", "rule_decision"]
+    assert "POL-3.7" in rows.at["T-SAT", "policy_refs"]
+
+
 def test_run_rules_empty_input(policy: Policy) -> None:
     results = run_rules([], policy)
     assert results.empty
@@ -419,3 +442,6 @@ def test_baseline_on_generated_data(claims: list[Claim], policy: Policy) -> None
     assert results.loc[denied, "violations"].map(len).gt(0).all()
     counts = results["rule_decision"].value_counts().to_dict()
     assert counts == {"approve": 237, "deny": 62, "review": 31}
+    approved = results["rule_decision"] == "approve"
+    hinted = results["hints"].map(len).gt(0)
+    assert (approved & hinted).sum() == 25  # notebook 04 cell 4g

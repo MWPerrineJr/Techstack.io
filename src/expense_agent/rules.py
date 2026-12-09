@@ -2,7 +2,8 @@
 
 Every rule cites its POL-x.y section and reads its numbers from
 ``config/policy.yaml``. A ``Violation`` denies a claim; a ``Flag``
-sends it to review. ``run_rules`` returns one decision row per
+sends it to review; a ``Hint`` is a signal for the agent and never
+changes the decision. ``run_rules`` returns one decision row per
 claim: deny beats review beats approve (POL-4, POL-5).
 """
 
@@ -49,6 +50,7 @@ RESULT_COLUMNS = [
     "rule_decision",
     "violations",
     "flags",
+    "hints",
     "policy_refs",
     "details",
 ]
@@ -430,16 +432,22 @@ def rule_decision(violation_codes: list[str], flag_codes: list[str]) -> Decision
 
 
 def run_rules(claims: list[Claim], policy: Policy) -> pd.DataFrame:
-    """Return one row per claim: rule decision plus every finding."""
+    """Return one row per claim: rule decision plus every finding.
+
+    Hints are reported (and cited in policy_refs/details) but never
+    passed to rule_decision: the agent weighs them (option C, 05).
+    """
     violations, flags = collect_findings(claims, policy)
+    hints = apply_rules(claims, HINT_RULES, policy)
     logger.info(
-        "run_rules: %d claims, %d violations, %d flags",
+        "run_rules: %d claims, %d violations, %d flags, %d hints",
         len(claims),
         len(violations),
         len(flags),
+        len(hints),
     )
     by_claim: dict[str, list[Finding]] = defaultdict(list)
-    for finding in [*violations, *flags]:
+    for finding in [*violations, *flags, *hints]:
         by_claim[finding.claim_id].append(finding)
 
     rows = []
@@ -447,12 +455,14 @@ def run_rules(claims: list[Claim], policy: Policy) -> pd.DataFrame:
         findings = by_claim[claim.claim_id]
         violation_codes = [f.code for f in findings if isinstance(f, Violation)]
         flag_codes = [f.code for f in findings if isinstance(f, Flag)]
+        hint_codes = [f.code for f in findings if isinstance(f, Hint)]
         rows.append(
             {
                 "claim_id": claim.claim_id,
                 "rule_decision": rule_decision(violation_codes, flag_codes),
                 "violations": violation_codes,
                 "flags": flag_codes,
+                "hints": hint_codes,
                 "policy_refs": sorted({f.policy_ref for f in findings}),
                 "details": [f.detail for f in findings],
             }
