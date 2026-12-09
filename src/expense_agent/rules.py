@@ -20,6 +20,7 @@ from expense_agent.models import (
     Decision,
     Finding,
     Flag,
+    Hint,
     Violation,
 )
 from expense_agent.policy import Policy, cap_usage
@@ -42,6 +43,7 @@ CAP_UNITS: dict[str, str] = {"Lodging": "/night", "Client Meals": "/person"}
 DUPLICATE_KEYS = ["employee_id", "expense_date", "merchant", "amount_cents"]
 SPLIT_KEYS = ["employee_id", "expense_date", "merchant", "category"]
 PURCHASE_CAP_KEYS = ("per_purchase_cap", "per_event_cap")
+WEEKEND_DAYS = {5, 6}  # date.weekday(): Saturday, Sunday
 RESULT_COLUMNS = [
     "claim_id",
     "rule_decision",
@@ -291,6 +293,29 @@ def check_missing_purpose(claim: Claim, policy: Policy) -> Flag | None:
     )
 
 
+# --- Agent hints (POL-3.7; option C: never set the rule decision) ----------------
+
+
+def check_weekend_lodging(claim: Claim, policy: Policy) -> Hint | None:
+    """Hint at lodging dated on a Saturday or Sunday (POL-3.7).
+
+    The stay may be a personal or weekend extension, but one row
+    cannot tell, so the agent decides (notebook 05, option C). Same
+    definition as notebook 04 cell 4g, which caught all 6 false
+    approvals. ``policy`` is unused but kept for the Rule signature.
+    """
+    if claim.category != "Lodging":
+        return None
+    if claim.expense_date.weekday() not in WEEKEND_DAYS:
+        return None
+    return Hint(
+        claim_id=claim.claim_id,
+        code="weekend_lodging",
+        policy_ref="POL-3.7",
+        detail=f"Lodging dated {claim.expense_date:%A %Y-%m-%d}",
+    )
+
+
 # --- Cross-claim deny rules (POL-1.4, POL-1.5)-------------------------------
 
 
@@ -379,6 +404,7 @@ ESCALATION_RULES: list[Rule[Flag]] = [
     check_near_cap,
     check_missing_purpose,
 ]
+HINT_RULES: list[Rule[Hint]] = [check_weekend_lodging]
 
 
 def collect_findings(

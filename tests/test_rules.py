@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from expense_agent.models import Claim, Flag, Violation
+from expense_agent.models import Claim, Flag, Hint, Violation
 from expense_agent.policy import Policy
 from expense_agent.rules import (
     RESULT_COLUMNS,
@@ -28,6 +28,7 @@ from expense_agent.rules import (
     check_rental_class,
     check_software_vendor,
     check_splits,
+    check_weekend_lodging,
     mileage_rate,
     rule_decision,
     run_rules,
@@ -36,7 +37,7 @@ from expense_agent.rules import (
 MakeClaim = Callable[..., Claim]
 
 
-def code_of(finding: Violation | Flag | None) -> str | None:
+def code_of(finding: Violation | Flag | Hint | None) -> str | None:
     """Return a finding's code, or None when the rule passed."""
     return None if finding is None else finding.code
 
@@ -284,6 +285,41 @@ def test_missing_purpose(
 ) -> None:
     claim = make_claim("Meals", business_purpose=purpose)
     assert code_of(check_missing_purpose(claim, policy)) == expected
+
+
+# --- Agent hints (POL-3.7, option C) -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("category", "day", "expected"),
+    [
+        ("Lodging", date(2026, 1, 3), "weekend_lodging"),  # Saturday
+        ("Lodging", date(2026, 1, 4), "weekend_lodging"),  # Sunday
+        ("Lodging", date(2026, 1, 2), None),  # Friday:: the 04g definition
+        ("Lodging", date(2026, 1, 5), None),  # Monday
+        ("Meals", date(2026, 1, 3), None),  # weekend, but not lodging
+    ],
+)
+def test_weekend_lodging(
+    make_claim: MakeClaim,
+    policy: Policy,
+    category: str,
+    day: date,
+    expected: str | None,
+) -> None:
+    claim = make_claim(category, expense_date=day)
+    assert code_of(check_weekend_lodging(claim, policy)) == expected
+
+
+def test_weekend_lodging_cities_pol_3_7(
+    make_claim: MakeClaim, policy: Policy
+) -> None:
+    hint = check_weekend_lodging(
+        make_claim("Lodging", expense_date=date(2026, 1, 3)), policy
+    )
+    assert hint is not None
+    assert hint.policy_ref == "POL-3.7"
+    assert "Saturday" in hint.detail
 
 
 # --- Cross-claim deny rules (POL-1.4, 1.5) -----------------------------
