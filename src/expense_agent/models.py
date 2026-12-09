@@ -1,8 +1,10 @@
 """Typed contracts shared by the rules, the agent and the app.
 
 ``Claim`` is the validated input. ``Violation`` (deny) and ``Flag``
-(review) are the two kinds of rule finding; both cite a POL-x.y
-section so every decision can be audited back to the policy.
+(review) are the two kinds of rule finding that set the rule decision.
+``Hint`` is a third kind that never does: it is a signal for the
+agent (notebook 05). All three cite a POL-x.y section so every
+decision can be audited bak to the policy.
 """
 
 from datetime import date
@@ -28,6 +30,8 @@ FlagCode = Literal[
     "near_cap",
     "missing_purpose",
 ]
+HintCode = Literal["weekend_lodging"]
+
 Decision = Literal["approve", "deny", "review"]
 
 POLICY_REF_PATTERN = r"^POL-\d+\.\d+$"
@@ -90,6 +94,17 @@ class Flag(Finding):
     """A reason for closer review (POL-5), not a denial."""
 
     code: FlagCode
+
+
+class Hint(Finding):
+    """A signal for the agent (option C), never part of the rule decision.
+
+    Hints mark claims the rules cannot judge on their own, e.g. weekend
+    lodging that may be a personal extension (POL-3.7). The agent weighs
+    them in notebook 05 and escalates to a human only when unsure.
+    """
+
+    code: HintCode
 
 
 def to_claims(df: pd.DataFrame) -> list[Claim]:
