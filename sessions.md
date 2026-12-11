@@ -63,7 +63,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
-| 04b | spend_forecast | ✅ (gate closed 12-09) |
+| 04b | spend_forecast | ✅ (gate closed 12-09; §8 Marketing in progress) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -165,11 +165,14 @@ _One line each. Date = when decided. Detail in the archive._
   `src/expense_agent/forecast.py` (models from code) at the app stage
 - 12-09 7a `logged_runs` keeps backtest runs only (7b deploy run shares
   the tag); from 05, tag every run with a role (`stage`)
+- 12-11 Spread on a 3-cycle series: plain STL (robust degenerates: 3 points
+  per calendar month) + YoY log change as the model-free measure
 
 ---
 
 ## Open items
 **Next**
+- [ ] 04b 8b: chart title + reflection; then 8c (generator check, verdict)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -182,9 +185,10 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] 01: `CLIENTS` missing Vandelay
 - [ ] `rules.py` line 114: drop redundant parens in `detail=(f"...")` (+ pytest)
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
+- [ ] 04b 1c: seasonal_strength from robust STL is overstated (Total 0.995)
 
 **Before / at 05**
-- [ ] Investigate Marketing (worst MASE on most models)
+- [ ] Investigate Marketing (8a–8b done 12-11: luck in 2025/26 growth, MASE scale)
 
 **Later**
 - [ ] 02 receipts (A)
@@ -193,6 +197,7 @@ _One line each. Date = when decided. Detail in the archive._
       promoted; leaf-12 scores optimistic)
 - [ ] Move `SpendForecastModel` to `src/expense_agent/forecast.py` (app
       stage; models from code)
+- [ ] App Forecast page: show % error next to MASE (MASE penalizes calm history)
 - [ ] Product name: "ClaimGuard" under consideration (package stays
       `expense_agent`)
 
@@ -209,6 +214,32 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-11 (Fri, afternoon) — 04b §8 Marketing investigation (8a, 8b)
+**Done:** 8a noise check (plain STL + YoY), note on the replaced first
+version, reflection (f078c08, 3eb7be2); 8b per-origin numerator vs
+denominator, chart (64829fd); title + 8b reflection pending
+**Results:** Marketing is the calmest dept, not the noisiest (YoY log std
+0.079 vs 0.081–0.095; plain STL resid 0.022); Total ~3× calmer (0.033).
+8b: % error Mkt 0.079 ≈ Finance 0.077, but MASE scale as % of spend 0.072
+vs 0.091–0.098 → MASE 1.13 vs 0.83. Bias −3.4%, 6 of 9 origins under,
+worst at Dec 2025–Mar 2026; top-3 share 0.43. Cause: realized growth 2025
++5.4%, 2026 +10.7% (planted 8%): a slow year shrinks the yardstick and
+HW learns a slow trend, so MASE double-counts one stretch of luck
+**Decisions:** 8a measures spread with plain STL; robust kept as evidence
+**Errors → lessons:** robust STL with 3 cycles zeroes 23–24 of 35
+remainders (look at the chart, not just the table); month-on-month change
+is mostly seasonality, so use YoY for noise; Claude checked the MASE
+denominator on the full series, not the training windows the metric uses;
+gate lines pasted unchained committed despite a failed format check
+(trailing blank line again), so chain with `&&`; predictions skipped
+twice, so the prediction is now its own step, asked in chat before code
+**Learned:** MASE compares against how hard the series *was*, so a calm
+history makes an ordinary miss look bad; `df[df[a] == df[b].map(d)]`
+filters each row against its own lookup; a prediction can be a
+low-confidence guess
+**Next:** 8b chart title + cell 46 reflection (skeleton in chat), commit;
+then 8c (prediction in chat first)
 
 ### 2026-12-10/11 (Thu–Fri) — weekend-lodging hint step 4; 04 skip guard
 **Done:** 03 cell 9b hint report, Restart & Run All 03 (1fb2fb5); 04 cell 5
