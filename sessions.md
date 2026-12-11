@@ -170,8 +170,6 @@ _One line each. Date = when decided. Detail in the archive._
 
 ## Open items
 **Next**
-- [ ] 04 MLflow: soft-delete 8 duplicate runs (4 per candidate, keep
-      newest); script reviewed first
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -214,7 +212,9 @@ _Newest first. Template:_
 
 ### 2026-12-10/11 (Thu–Fri) — weekend-lodging hint step 4; 04 skip guard
 **Done:** 03 cell 9b hint report, Restart & Run All 03 (1fb2fb5); 04 cell 5
-MLflow skip guard + tracking-URI assert, Restart & Run All 04 (926a692)
+MLflow skip guard + tracking-URI assert, Restart & Run All 04 (926a692);
+`scripts/cleanup_04_duplicate_runs.py` soft-deleted 8 duplicate 04 runs
+(dry run first; kept the 12-05 pair) (540d1e4)
 **Results:** 30 hints: 25 approve / 3 deny / 2 review; 25 = the 04g count;
 golden master 237 / 62 / 31 and 10/10b anchors unchanged (59 caught, 0 FP,
 9 missed reviews). 04g: the hint covers 6 of 6 false approvals at 24%
@@ -225,12 +225,15 @@ per candidate stored (8 duplicates); stored precision 0.818 = memory
 **Errors → lessons:** `.dt` failed in 9b because CSV dates load as strings
 in 03 (only the Pydantic `Claim` and 04's setup parse them), so check
 `df.dtypes` before `.dt`/`.str`; ruff format failed on a blank line at the
-end of cell 5 (12-06 lesson again); skipped predictions before the 9b run
+end of cell 5 (12-06 lesson again); skipped predictions before the 9b run;
+Claude put `#` comments in zsh commands (12-05 lesson), so they became
+script arguments: no comments in commands, run one at a time
 **Learned:** a skip guard needs a golden check or it hides stale data; a
 24%-precision hint is a pointer, not a verdict (why option C sends it to
-the agent); ruff counts notebook cells from 1, markdown included
-**Next:** soft-delete the 8 duplicate 04 runs (script, approval first);
-then the Marketing investigation
+the agent); ruff counts notebook cells from 1, markdown included;
+destructive scripts default to a dry run, assert before deleting, and read
+back afterwards (a typo in a check fails safe)
+**Next:** the Marketing investigation (worst MASE on most models)
 
 ### 2026-12-09 (Wed) — 04b gate closed; weekend-lodging hint (option C)
 **Done:** 04b gate reflection Q1/Q2/Q5 + verdict, stray cell, ruff format
