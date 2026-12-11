@@ -45,7 +45,8 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 
 **Baselines to beat.**
 - Rules (03): 237 / 62 / 31; catches 59 of 82; 0 false positives;
-  false approvals 7.3% (6 of 82, $2,394.30, all personal_extension).
+  false approvals 7.3% (6 of 82, $2,394.30, all personal_extension,
+  all 6 carry the `weekend_lodging` hint: 25 hinted, 24% precision).
 - Anomaly model (04): precision 81.8%, recall 32.9%; "no amount" ranker
   is the candidate for rule-approved claims.
 - Forecast (04b, 6-month holdout, MASE): Holt-Winters best on all 6
@@ -60,8 +61,8 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 01 | generate_data (+ section 7 spend history) | ✅ (daily history, 12-05) |
 | 01b | explore_data (stats, charts, findings) | ✅ (re-run 12-05) |
 | 02 | generate_receipts (A) | not started |
-| 03 | policy_rules → `expense_agent.rules` | ✅ |
-| 04 | anomaly_model (B, C) | ✅ |
+| 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
+| 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (gate closed 12-09) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
@@ -107,6 +108,8 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-09 Weekend lodging (option C) = `Hint` finding type (POL-3.7,
   expense_date Sat/Sun, 04g definition); `run_rules` adds `hints`;
   `rule_decision` never sees hints
+- 12-10 Hint report = 03 cell 9b (cells 3–8 live in `src/`); anchor:
+  rule-approved hints == 04g count (25); no labels before section 10
 
 **Anomaly model (04)**
 - 11-26 `contamination="auto"`; threshold from review capacity (top 10%)
@@ -114,6 +117,9 @@ _One line each. Date = when decided. Detail in the archive._
 - 11-27 Evaluate the model on rule-approved claims, where it runs
 - 11-27 Weekend lodging = option C: flag → agent, human only if unsure;
   build at the start of 05
+- 12-11 Cell 5 skip guard keyed on `DATA_VERSION` + `feature_set`; stored
+  precision must equal memory (catches a missed version bump); URI
+  asserted; duplicates reported, not asserted
 
 **Forecasting (04b)**
 - 11-28 Monthly totals by spreading weekly spend over days; complete months
@@ -164,11 +170,13 @@ _One line each. Date = when decided. Detail in the archive._
 
 ## Open items
 **Next**
+- [ ] 04 MLflow: soft-delete 8 duplicate runs (4 per candidate, keep
+      newest); script reviewed first
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
-- [ ] 04 cell 5: MLflow skip guard (5 duplicate run pairs in
-      `04_anomaly_model`)
+- [ ] 04g: compute the no-amount precision from the ranking (hard-coded
+      `4 / 10`)
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
 - [ ] tests: remove duplicate local fixtures (`test_models.claims_fixture`,
       `test_policy.policy`); "venerated" → "validated"
@@ -178,7 +186,6 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 
 **Before / at 05**
-- [ ] Weekend-lodging hint: step 4 (03 cell 8 report, re-run 03/04, commit)
 - [ ] Investigate Marketing (worst MASE on most models)
 
 **Later**
@@ -204,6 +211,26 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-10/11 (Thu–Fri) — weekend-lodging hint step 4; 04 skip guard
+**Done:** 03 cell 9b hint report, Restart & Run All 03 (1fb2fb5); 04 cell 5
+MLflow skip guard + tracking-URI assert, Restart & Run All 04 (926a692)
+**Results:** 30 hints: 25 approve / 3 deny / 2 review; 25 = the 04g count;
+golden master 237 / 62 / 31 and 10/10b anchors unchanged (59 caught, 0 FP,
+9 missed reviews). 04g: the hint covers 6 of 6 false approvals at 24%
+precision (19 legit weekend stays). Cell 5 skips both candidates; 5 runs
+per candidate stored (8 duplicates); stored precision 0.818 = memory
+**Decisions:** report in 9b, not cell 8; 04 re-runs idempotent per
+`DATA_VERSION` with a stored-vs-memory precision check
+**Errors → lessons:** `.dt` failed in 9b because CSV dates load as strings
+in 03 (only the Pydantic `Claim` and 04's setup parse them), so check
+`df.dtypes` before `.dt`/`.str`; ruff format failed on a blank line at the
+end of cell 5 (12-06 lesson again); skipped predictions before the 9b run
+**Learned:** a skip guard needs a golden check or it hides stale data; a
+24%-precision hint is a pointer, not a verdict (why option C sends it to
+the agent); ruff counts notebook cells from 1, markdown included
+**Next:** soft-delete the 8 duplicate 04 runs (script, approval first);
+then the Marketing investigation
 
 ### 2026-12-09 (Wed) — 04b gate closed; weekend-lodging hint (option C)
 **Done:** 04b gate reflection Q1/Q2/Q5 + verdict, stray cell, ruff format
