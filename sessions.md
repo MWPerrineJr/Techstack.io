@@ -63,7 +63,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 02 | generate_receipts (A) | not started |
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
-| 04b | spend_forecast | ✅ (gate closed 12-09; §8 Marketing in progress) |
+| 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | not started |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
@@ -167,12 +167,16 @@ _One line each. Date = when decided. Detail in the archive._
   the tag); from 05, tag every run with a role (`stage`)
 - 12-11 Spread on a 3-cycle series: plain STL (robust degenerates: 3 points
   per calendar month) + YoY log change as the model-free measure
+- 12-12 Marketing investigation closed: unlucky (§8); no model change,
+  Marketing keeps `hw_mul`
+- 12-12 Compare departments on % error next to MASE (a calm history makes
+  MASE's grader tougher)
 
 ---
 
 ## Open items
 **Next**
-- [ ] 04b 8b: chart title + reflection; then 8c (generator check, verdict)
+- [ ] 05 cell 1: Jev / TypeSafe connection test (read current jevals docs first)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -188,7 +192,7 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] 04b 1c: seasonal_strength from robust STL is overstated (Total 0.995)
 
 **Before / at 05**
-- [ ] Investigate Marketing (8a–8b done 12-11: luck in 2025/26 growth, MASE scale)
+- [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
 
 **Later**
 - [ ] 02 receipts (A)
@@ -198,6 +202,7 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] Move `SpendForecastModel` to `src/expense_agent/forecast.py` (app
       stage; models from code)
 - [ ] App Forecast page: show % error next to MASE (MASE penalizes calm history)
+- [ ] 04b 8c: generator constants copied from 01 7a; move to src at app stage
 - [ ] Product name: "ClaimGuard" under consideration (package stays
       `expense_agent`)
 
@@ -214,6 +219,26 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-12 (Sat) — 04b §8 closed: 8c luck simulation, verdict
+**Done:** 8b title + reflection (1122ec9); 8c: re-ran the 01 7a recipe
+2,000 times, histogram + reflection (9a47152); section 8 verdict (476dbde)
+**Results:** 480 of 2,000 luck-only departments had a 2025 as slow as
+Marketing's (+5.4%, about 1 in 4); 272 had both the slow 2025 and the fast
+2026 (about 1 in 7); all five real departments sit inside the luck range.
+Verdict: Marketing is unlucky, not noisier or differently shaped
+**Decisions:** no model change (Marketing keeps `hw_mul`); compare
+departments on % error next to MASE
+**Errors → lessons:** format check failed on hand-wrapped lines and stray
+spaces; the `&&` chain stopped the commit, as designed; Claude's `axvline`
+line was over 85 characters
+**Learned:** a simulation from the generator's own recipe tests "was it
+luck?" directly; symmetry answers some questions without code (identical
+departments → each has a 1 in 5 chance of being worst); leap years shift
+YoY growth (Feb 2024 had 29 days); predictions made in chat first worked
+(prediction 2 correct)
+**Next:** 05 cell 1: Jev / TypeSafe connection test (read the current
+`jevals` docs first)
 
 ### 2026-12-11 (Fri, afternoon) — 04b §8 Marketing investigation (8a, 8b)
 **Done:** 8a noise check (plain STL + YoY), note on the replaced first
