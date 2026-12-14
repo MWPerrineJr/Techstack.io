@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 1, 12-12) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 3a, 12-13) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -176,15 +176,25 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-12 Jev via `resolve("jev:jev-1.14.0")`: backend explicit (autodetect
   falls back to an OpenAI LLM), model pinned (router thresholds are tuned
   against one version); assert the response's `model`
+- 12-13 State is `TypedDict(total=False)` with `Required[Claim]`; Pydantic
+  models for the values inside; all imports in cell 1
+- 12-13 `human_decisions` appends (`operator.add`): audit trail (POL-6, D)
+- 12-13 `ReviewDecision`: `extra="forbid"`; a deny must cite a POL ref;
+  the 0.75 threshold (POL-5.5) lives in the router (cell 6), not the schema
+- 12-13 `primary_decision` stays `dict[str, Any]` in the notebook; tighten
+  when moved to `src/`
 
 ---
 
 ## Open items
 **Next**
-- [ ] 05 cell 1 reflection; then cell 2 `ReviewState` (prediction in chat first)
+- [ ] 05 cell 3a prediction + reflection; then 3b primary node (`include_raw=True`)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
+- [ ] 05 3a: `;` → `:` in the "rejected as expected" print
+- [ ] Consider `extra="forbid"` on `Claim` (models.py + test; check CSV
+      loading first)
 - [ ] 04g: compute the no-amount precision from the ranking (hard-coded
       `4 / 10`)
 - [ ] rules.py detail: `over $X no receipt` → `over $X, no receipt` (+ test)
@@ -224,6 +234,28 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-13 (Sun) — 05 cell 1 reflection; cell 2 ReviewState; cell 3a
+**Done:** cell 1 reflection; all imports moved to cell 1; cell 2
+`ReviewState` + toy two-node graph that checks the reducer, reflection
+(2c0d99e); cell 3a `ReviewDecision` + 6 rejection checks (commit pending)
+**Results:** 11 state fields; `human_decisions` keeps manager approve →
+finance deny in order; untouched keys pass through, unset keys stay
+absent; 6 of 6 bad decisions rejected; schema `additionalProperties: false`,
+4 required fields
+**Decisions:** TypedDict state, Pydantic values; reducer for the audit
+trail; `ReviewDecision` forbids extras; 0.75 threshold lives in the router
+**Errors → lessons:** `CLAIM_ID=` → Pydantic ignored the extra key and
+reported `claim_id` missing (default `extra="ignore"`; a mistyped optional
+field would vanish silently); first reflection blamed "GPT 2", so name
+the actual failure and pair each assert with what it catches; `;` for `:`
+in an f-string
+**Learned:** nodes return partial updates, and keys overwrite unless a
+reducer (`Annotated[list, operator.add]`) combines them; rules that
+involve several fields need `model_validator`; prove a schema offline
+before paying for a call
+**Next:** 3a prediction + reflection (in chat), then 3b primary node:
+`with_structured_output(ReviewDecision, include_raw=True)` on `test_claim`
 
 ### 2026-12-12 (Sat) — 04b §8 closed (8c, verdict); 05 started (Jev cell 1)
 **Done:** 8b title + reflection (1122ec9); 8c: re-ran the 01 7a recipe
