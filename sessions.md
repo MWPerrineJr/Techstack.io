@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 4, 12-14) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 8, 12-16) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -195,14 +195,35 @@ _One line each. Date = when decided. Detail in the archive._
   (POL-6)
 - 12-14 Decision `review` routes to a human whatever its confidence
   (v1 bug run: review at 1.00 would pass the 0.75 threshold)
+- 12-15 `policy_refs` limited to the 29 IDs parsed from the policy (schema
+  enum + Pydantic `Literal`); prompt version review-v3
+- 12-15 Checker is blind: same prompt and message, never the primary's
+  answer; code compares. Two denials agree only with a shared citation;
+  skipped when the primary says review or is unreadable
+- 12-15 Claude uses `method="json_schema"`: Sonnet 5.5 has no forced tool
+  use (the LangChain default)
+- 12-16 Router collects every reason (`route_reasons`), any reason → manager;
+  models can never approve over a rule violation
+- 12-16 A keyword or vendor flag needs a human before approval, even if both
+  models approve (stricter than 11-20; measure the cost in 06)
+- 12-16 Finance reviews every item over $1,000, even after a manager denial,
+  and any manager approval against the AI or the rules; Finance is final
+- 12-16 Human answers validated by `interrupt(response_schema=...)`, so a bad
+  answer is refused before it is saved; the node sets the tier
+- 12-16 Notification = template, not a model; cites broken rules first, else
+  the AI's refs; no internal signals; error while a decision is pending
 
 ---
 
 ## Open items
 **Next**
-- [ ] 05 4b: validate policy_refs against IDs in the policy (model cited
-      nonexistent POL-4.2; the regex only checks shape)
-- [ ] 05 cell 5: Anthropic checker node
+- [ ] 05 cell 7: decide whether a human denial must cite a policy section
+      (POL-4 says so; `HumanAnswer` doesn't ask)
+- [ ] 05 Jev typed checks node: vague purpose (POL-5.3), mismatch (POL-5.4);
+      today they only count if a model happens to cite them
+- [ ] 05 set `anomaly_flagged` from the 04 model (POL-5.7 can't fire yet)
+- [ ] 05 duplicates and splits: `rules_node` sees one claim, needs the batch
+- [ ] 05 cell 9: full graph + Langfuse tracing, 10 claims end to end
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -223,6 +244,11 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
 
 **Later**
+- [ ] 06: measure citation stability (same claim and prompt cited POL-5.4,
+      then POL-2.4; the decision held) and stray POL-5 citations
+- [ ] Consider a type checker (pyright): would have caught `model=` for
+      `mode=` and a function returning None
+- [ ] App: database checkpointer; `InMemorySaver` loses paused claims
 - [ ] 02 receipts (A)
 - [ ] `validate.py` PEP 8 refactor exercise (`docs/reference.md`)
 - [ ] Optional: head-to-head wins table, HGB vs each champion (HGB not
@@ -247,6 +273,41 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-16 (Wed) — 05 cells 6 router, 7 human review, 8 notification
+**Done:** cell 6 `escalation_reasons` + `router_node`, two new state fields
+(e86e77a); cell 7 manager → Finance with `interrupt`, `HumanAnswer`
+(0332538); cell 8 `notification_node`, `final_decision` (commit pending)
+**Results:** 14 of 14 routing cases; test_claim → manager (POL-5.1) →
+approve → Finance deny, 3 route reasons; an invalid answer leaves the claim
+open; draft cites POL-2.3 only, nothing internal. No API calls in 6–8
+**Decisions:** collect all reasons; flags need a human to approve; Finance
+over $1,000 even on a denial; template notification
+**Errors → lessons:** mostly dropped lines or wrong indents: two `if`s
+merged; `return` inside an `if` returned None, so every denial auto-denied
+while "clean deny" still passed; an assert inside `pytest.raises` never ran
+(12-14 again); `"router, router_node"` in one string; regex `d+` for `\d+`;
+`approveD`. When a test fails, work out the answer from the policy before
+blaming the code or the test
+**Learned:** `match` picks one branch, separate `if`s collect all; a node
+re-runs from its first line on resume, so no paid call before `interrupt`;
+keys without a reducer are replaced; test the text users will read
+**Next:** the human-denial citation decision, then the Jev typed checks
+
+### 2026-12-15 (Tue) — 05 cells 4b citation allow-list, 5 checker
+**Done:** 12-14 log (22db582); 4b `CitedReviewDecision`, review-v3
+(5c4b54b); cell 5 blind checker + `compare_decisions` (03b0aba)
+**Results:** 29 valid IDs, POL-4.2 rejected; primary deny 0.98 (POL-2.3,
+POL-5.4), re-run 0.99 (POL-2.3, POL-2.4); Claude deny 0.92 (POL-2.3,
+POL-2.4), agrees
+**Decisions:** enum from the policy text; blind checker; denials need a
+shared citation
+**Errors → lessons:** format gate failed on blank lines, so run `ruff
+format` before the gate
+**Learned:** decisions look steadier than citations (2 runs only);
+Anthropic's schema drops number limits, so Pydantic must enforce them; both
+models share one prompt, so agreement isn't proof
+**Next:** cell 6 router
 
 ### 2026-12-14 (Mon) — 05 cells 3a closed, 3b primary node, 4 prompt v2
 **Done:** 3a typed rejection checks (`errors()` type + loc), style fixes,
