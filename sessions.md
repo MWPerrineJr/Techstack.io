@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 3a, 12-13) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 4, 12-14) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -74,7 +74,10 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 _One line each. Date = when decided. Detail in the archive._
 
 **Working protocol**
-- 11-13 Michael writes all notebook code; approval before any file change
+- 11-13 Approval before any file change
+- 12-14 Claude provides complete code per cell; Michael keys it in by hand
+- 12-14 No per-cell reflections; Michael writes a summary + conclusions at
+  the end of each completed notebook
 - 11-14 All `uv` commands in Mac Terminal only (Linux shell breaks `.venv`)
 - 11-14 gpt-6-luna rejects temperature 0; Sonnet 5.5 has none → measure
   consistency in 06, rely on structured output in 05
@@ -183,16 +186,26 @@ _One line each. Date = when decided. Detail in the archive._
   the 0.75 threshold (POL-5.5) lives in the router (cell 6), not the schema
 - 12-13 `primary_decision` stays `dict[str, Any]` in the notebook; tighten
   when moved to `src/`
+- 12-14 Parse failures stored as `{"parse_failed": True, error,
+  raw_content}`; the router sends them to a human
+- 12-14 Prompt review-v2: rules run first and findings go to the model;
+  violations are authoritative; judge the submitted category and name a
+  mismatch in the rationale; POL-5 is left to the router
+- 12-14 Every `primary_decision` stamped with `prompt_version` + `model`
+  (POL-6)
+- 12-14 Decision `review` routes to a human whatever its confidence
+  (v1 bug run: review at 1.00 would pass the 0.75 threshold)
 
 ---
 
 ## Open items
 **Next**
-- [ ] 05 cell 3a prediction + reflection; then 3b primary node (`include_raw=True`)
+- [ ] 05 4b: validate policy_refs against IDs in the policy (model cited
+      nonexistent POL-4.2; the regex only checks shape)
+- [ ] 05 cell 5: Anthropic checker node
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
-- [ ] 05 3a: `;` → `:` in the "rejected as expected" print
 - [ ] Consider `extra="forbid"` on `Claim` (models.py + test; check CSV
       loading first)
 - [ ] 04g: compute the no-amount precision from the ranking (hard-coded
@@ -234,6 +247,31 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-14 (Mon) — 05 cells 3a closed, 3b primary node, 4 prompt v2
+**Done:** 3a typed rejection checks (`errors()` type + loc), style fixes,
+reflection (2f1e373); 3b primary node, `include_raw=True`, prompt asserts
+(5c3ca36); cell 4 `rules_node`, `build_review_message`, `primary_node` v2
+(4cc950a). Mentor skill: complete code per cell, no per-cell reflections
+**Results:** citation rule fails at loc `()` (`value_error`), field rules
+at their field. v1 (claim only): review 0.97, POL-2.4 + POL-5.1, twice:
+recategorized to Client Meals, escalated on amount. v2 (+ findings):
+rules over_cap POL-2.3 + high_value POL-5.1; model deny 0.96, POL-2.3,
+POL-2.4, POL-4.2 (does not exist)
+**Decisions:** parse-failure shape; prompt v2; version stamp; review →
+human whatever its confidence
+**Errors → lessons:** code after the raise inside `pytest.raises` never
+runs, silently; triple-quoted prompt without `f` sent `{POLICY_TEXT}`
+literally (model said review at 1.00), so assert the input, not just the
+output; `model=` for `mode=` fails only at call time; import in its own
+group (I001) and a trailing blank line failed the gate; new Terminal →
+`uv run pytest`
+**Learned:** `include_raw` puts validation errors and refusals in
+`parsing_error`, while API errors still raise (read in langchain-openai
+1.8.0); decision ≠ route; a model can't follow a rule it can't see
+(validator → field description, prompt); a regex checks the shape of a
+citation, not that it exists
+**Next:** 05 4b policy_refs allow-list, then cell 5 checker node
 
 ### 2026-12-13 (Sun) — 05 cell 1 reflection; cell 2 ReviewState; cell 3a
 **Done:** cell 1 reflection; all imports moved to cell 1; cell 2
