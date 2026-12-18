@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (cell 8, 12-16) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (5b Jev, 12-17) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -212,15 +212,29 @@ _One line each. Date = when decided. Detail in the archive._
   answer is refused before it is saved; the node sets the tier
 - 12-16 Notification = template, not a model; cites broken rules first, else
   the AI's refs; no internal signals; error while a decision is pending
+- 12-17 A human denial must cite POL-1–3 (`DenialId`); POL-5 is refused (it
+  says who reviews, not why a claim is denied)
+- 12-17 Draft cites the deciding human's refs, then broken rules; the AI's
+  refs only for an auto-deny with no broken rule
+- 12-17 A denial with no broken rule and no POL-1–3 citation → human
+  (`POL-4 deny_without_section`)
+- 12-17 Jev sees category, merchant, purpose only (the description would
+  excuse a vague purpose); a missing purpose is not asked (03 flags it)
+- 12-17 "Tool required for daily work" for routine software is not vague;
+  typed-check threshold 0.50 (a miss can be paid unseen, a false alarm
+  costs a minute); tune in 06
+- 12-17 Noul phrased so high = problem; node stores scores + model +
+  version; the router decides
+- 12-17 Rewording rule: one try, set in advance, then stop; labels never
+  tune it (typed-v2 kept)
 
 ---
 
 ## Open items
 **Next**
-- [ ] 05 cell 7: decide whether a human denial must cite a policy section
-      (POL-4 says so; `HumanAnswer` doesn't ask)
-- [ ] 05 Jev typed checks node: vague purpose (POL-5.3), mismatch (POL-5.4);
-      today they only count if a model happens to cite them
+- [x] 05 cell 7: human denial must cite a policy section (done 12-17)
+- [ ] 05 cell 6: Jev scores → route reasons (policy.yaml
+      `typed_check_threshold` first; code in the 12-17 chat)
 - [ ] 05 set `anomaly_flagged` from the 04 model (POL-5.7 can't fire yet)
 - [ ] 05 duplicates and splits: `rules_node` sees one claim, needs the batch
 - [ ] 05 cell 9: full graph + Langfuse tracing, 10 claims end to end
@@ -244,6 +258,9 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
 
 **Later**
+- [ ] 06: Jev mismatch separation (GitHub 0.29, Nobu 0.73), count scores
+      0.30–0.70; run-to-run spread (±0.03); vague/merchant overlap (Nobu
+      vague 0.26)
 - [ ] 06: measure citation stability (same claim and prompt cited POL-5.4,
       then POL-2.4; the decision held) and stray POL-5 citations
 - [ ] Consider a type checker (pyright): would have caught `model=` for
@@ -274,10 +291,36 @@ _Newest first. Template:_
 **Next:** the first cell for next time
 ```
 
+### 2026-12-17 (Thu) — 05 human-denial citations, deny guard, Jev node 5b
+**Done:** 7–8 `HumanAnswer.policy_refs` (POL-1–3) + deny validator,
+`deciding_human`, draft cites the human's reason (7f11b1d); 6
+`POL-4 deny_without_section`, `DENIAL_IDS` moved to 6, dead fallback
+removed (bb5808c); 5b Jev typed checks, typed-v2 (81535a6). policy.yaml
+key + cell 6 Jev reasons drafted, not entered
+**Results:** 16 routing cases; 3 bad human answers refused at the right
+loc/type; 5 drafts cite the expected refs. Jev v1: GitHub "Tool required
+for daily work" vague 0.71 (generic purposes cover 74 claims, 22%); v2
+(question names merchant + category): 0.19–0.21; "Meeting" 0.90–0.93,
+"Work stuff" 0.95. Mismatch: Nobu 0.73, GitHub 0.29. Run-to-run ±0.03
+**Decisions:** human denials cite POL-1–3; deny without a section → human;
+Jev sees category/merchant/purpose only; threshold 0.50; one rewording try
+**Errors → lessons:** dropped or misplaced lines: old `def` signature,
+missing `refs =`, `raise` inside the `for` (a pending claim drafted
+"approved"), `\d` for `\d+`, a duplicated line every test passed (`in` →
+`count == 1`); Claude's snippet showed a context line unlabeled; stale
+outputs looked right, so check the cell ran after the edit; ruff from `~`
+scans the whole home; `format --check` reports, `format` fixes;
+policy.yaml edit not saved
+**Learned:** `*args` packs in a def, `*list` unpacks in a call; "not
+found" is decided after the loop; set the rewording rule before the run
+(5 cases are easy to overfit); probabilities wobble, so store score + version
+**Next:** policy.yaml `typed_check_threshold: 0.50`, commit; cell 6 Jev
+reasons (code in 12-17 chat); predict the Nobu route first
+
 ### 2026-12-16 (Wed) — 05 cells 6 router, 7 human review, 8 notification
 **Done:** cell 6 `escalation_reasons` + `router_node`, two new state fields
 (e86e77a); cell 7 manager → Finance with `interrupt`, `HumanAnswer`
-(0332538); cell 8 `notification_node`, `final_decision` (commit pending)
+(0332538); cell 8 `notification_node`, `final_decision` (ce64c38)
 **Results:** 14 of 14 routing cases; test_claim → manager (POL-5.1) →
 approve → Finance deny, 3 route reasons; an invalid answer leaves the claim
 open; draft cites POL-2.3 only, nothing internal. No API calls in 6–8
