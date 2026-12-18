@@ -12,6 +12,7 @@ escalation:                           # POL-5
   high_value_threshold: 1000.00       # single item above this -> human review
   near_cap_pct: 0.10                  # within 10% below a cap -> human review
   min_agent_confidence: 0.75          # below this -> human review
+  typed_check_threshold: 0.50         # Jev score at/above -> human review (tune in 06)
   finance_review_threshold: 1000.00   # tier-2 (Finance) after manager
 
 city_tiers:
