@@ -35,7 +35,7 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
-(`data`, `paths`, `policy`, `models`, `rules`) · tests `tests/` (101 passed)
+(`data`, `paths`, `policy`, `models`, `rules`, `features`) · tests `tests/` (108 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (5b Jev, 12-17) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (9a anomaly pre-pass, 12-18) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -227,17 +227,27 @@ _One line each. Date = when decided. Detail in the archive._
   version; the router decides
 - 12-17 Rewording rule: one try, set in advance, then stop; labels never
   tune it (typed-v2 kept)
+- 12-18 Batch pre-pass (option A): cross-claim rules + anomaly run once per
+  upload before the graph; claims enter with results in state
+- 12-18 Anomaly: "no amount" model (04 4e/4h: best on rule-approved claims);
+  fixed threshold = 10th rule-approved reference score (0.5789), logged as
+  `approved/threshold_at_10` on the 04 run, verified on re-run
+- 12-18 Features in `src/expense_agent/features.py`; `claims_in_month` counts
+  within the upload (database at app stage)
+- 12-18 Jev score ≠ model confidence: separate route reasons (POL-5.3/5.4 vs
+  POL-5.5)
 
 ---
 
 ## Open items
 **Next**
 - [x] 05 cell 7: human denial must cite a policy section (done 12-17)
-- [ ] 05 cell 6: Jev scores → route reasons (policy.yaml
-      `typed_check_threshold` first; code in the 12-17 chat)
-- [ ] 05 set `anomaly_flagged` from the 04 model (POL-5.7 can't fire yet)
-- [ ] 05 duplicates and splits: `rules_node` sees one claim, needs the batch
-- [ ] 05 cell 9: full graph + Langfuse tracing, 10 claims end to end
+- [x] 05 cell 6: Jev scores → route reasons (done 12-18)
+- [x] 05 cell 9a: `anomaly_flagged` from the 04 model (done 12-18)
+- [ ] 05 router: count POL-5.7 only when no violation (12 rule-denied flags
+      would go to a manager); add a "deny + anomaly → auto_deny" test
+- [ ] 05 9b duplicates and splits: `rules_node` sees one claim, needs the batch
+- [ ] 05 9c: full graph + Langfuse tracing, 10 claims end to end
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -290,6 +300,29 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-18 (Fri) — 05 cell 6 Jev reasons; features.py; 9a anomaly pre-pass
+**Done:** policy.yaml typed_check_threshold 0.50 (ee74698); cell 6 Jev scores
+→ POL-5.3/5.4 reasons, 20 cases (c83aa9c); src features.py + 7 tests, 108
+passed (be5ead8); 9a batch pre-pass: 04 "no amount" model via LoggedModel URI,
+fixed threshold logged to the 04 run (193616d)
+**Results:** threshold 0.5789 (10th rule-approved score); 23 of 330 flagged:
+deny 12, approve 10, review 1. features.py == 04 X exactly (157 weekend,
+6,090 days, max lag 120, max 17/month); mean lag 18.5 days
+**Decisions:** batch pre-pass (option A); fixed score threshold; "no amount"
+model (2 of 6 false approvals at 10 vs 0 baseline)
+**Errors → lessons:** `]` closed early in groupby → `expense_month` became
+`level=` (read obj/key/level in the traceback); missing comma between tuples
+→ "tuple not callable"; D205 docstring blank line (format ≠ check);
+"no_amount" vs "no amount" matched 0 runs (MLflow filters are exact, so assert
+the count); `>` for `>=` dropped the boundary claim (22 vs 23); imports need 3
+groups (stdlib, third-party, local); predicted 90-day mean lag (actual 18.5:
+estimate 6,000 / 300 first)
+**Learned:** fit/transform and train/serve skew; MLflow 3 LoggedModel
+`models:/<id>` (runs:/ deprecated), skops trusted types read from MLmodel;
+Jev score ≠ model confidence (separate route reasons)
+**Next:** POL-5.7 only when no violation (router + test); then 9b
+duplicates/splits in the pre-pass
 
 ### 2026-12-17 (Thu) — 05 human-denial citations, deny guard, Jev node 5b
 **Done:** 7–8 `HumanAnswer.policy_refs` (POL-1–3) + deny validator,
