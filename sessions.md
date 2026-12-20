@@ -64,7 +64,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (9a anomaly pre-pass, 12-18) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (9c full graph, 12-19) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -236,6 +236,15 @@ _One line each. Date = when decided. Detail in the archive._
   within the upload (database at app stage)
 - 12-18 Jev score ≠ model confidence: separate route reasons (POL-5.3/5.4 vs
   POL-5.5)
+- 12-19 Anomaly (POL-5.7) escalates only claims with no rule violation;
+  rule denials stay automatic
+- 12-19 Batch pre-pass runs every rule on the whole upload (option A);
+  `rules_node` skips when findings are already in state
+- 12-19 9c tests wiring with a stratified sample (one claim per behavior,
+  seed 42); rates are measured in 06 on all claims
+- 12-19 Unique run id (uuid) per run for thread ids + Langfuse session;
+  stand-in reviewer signs "stand-in reviewer" so 06 can exclude it
+- 12-19 05 renumbered: old 3 / 3a / 3b / 4 → 3a / 3b / 3c / 4a
 
 ---
 
@@ -244,10 +253,10 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 cell 7: human denial must cite a policy section (done 12-17)
 - [x] 05 cell 6: Jev scores → route reasons (done 12-18)
 - [x] 05 cell 9a: `anomaly_flagged` from the 04 model (done 12-18)
-- [ ] 05 router: count POL-5.7 only when no violation (12 rule-denied flags
-      would go to a manager); add a "deny + anomaly → auto_deny" test
-- [ ] 05 9b duplicates and splits: `rules_node` sees one claim, needs the batch
-- [ ] 05 9c: full graph + Langfuse tracing, 10 claims end to end
+- [x] 05 router: POL-5.7 only when no violation (done 12-19)
+- [x] 05 9b duplicates and splits in the batch pre-pass (done 12-19)
+- [x] 05 9c: full graph + Langfuse, 8 stratified claims (done 12-19)
+- [ ] 05 wrap-up: Michael's summary + conclusions
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -276,6 +285,12 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] Consider a type checker (pyright): would have caught `model=` for
       `mode=` and a function returning None
 - [ ] App: database checkpointer; `InMemorySaver` loses paused claims
+- [ ] 06: AI-only auto-denials (no violation, hint + both models deny):
+      measure error rate; consider routing to manager (R-E006-03-L4, POL-3.5)
+- [ ] 06: anomaly false escalations (R-E003-09-L1 in policy): cost in
+      manager reviews
+- [ ] Move graph wiring into one `build_graph()` so real and stub graphs
+      can't drift
 - [ ] 02 receipts (A)
 - [ ] `validate.py` PEP 8 refactor exercise (`docs/reference.md`)
 - [ ] Optional: head-to-head wins table, HGB vs each champion (HGB not
@@ -300,6 +315,30 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-19 (Sat) — 05 POL-5.7 guard, 9b batch rules, 9c full graph
+**Done:** cell 6 POL-5.7 only without a violation (+2 cases, 22); 9b batch
+rule pre-pass, `rules_node` skips when findings exist; renumbered 3a–3c,
+4a (d895408); 9c full graph, 8 stratified claims end to end in Langfuse,
+unique thread per run; 3a toy nodes renamed (2b2d669)
+**Results:** POL-5.7 keeps 11 of 23 flagged (12 rule-denied drop). One
+claim at a time missed 13 (7 duplicate, 6 split parts); batch == run_rules
+on 330 (237/62/31). 9c: all 4 routes reached, 8/8 finals match labels;
+anomaly R-E003-09-L1 (in policy) escalated; weekend lodging auto-approved
+correctly
+**Decisions:** see Decisions log (5 entries, 12-19)
+**Errors → lessons:** predicted 10, not 11 (review ⇒ no violations); stale
+`rules_node` in kernel; f-string split without parens = dead line (B018);
+pasted commands committed despite a format failure → chain with `&&`;
+Claude: `r.flags` hit `Series.flags` → `r["col"]`; stratum "review" ≠ POL-5
+flag (keyword flag + AI deny auto-denies by design); stratum-name typo
+skipped an assert silently → subset guard; 3 then 6 human decisions came
+from reused threads + stale kernel, found with a free stub/replay repro
+and state history
+**Learned:** coverage (stratified) vs estimation (random: 2/10 → CI ≈
+3–56%); record-and-replay stubs test a paid graph for free; the kernel is
+invisible state, so Restart & Run All before trusting a result
+**Next:** 05 wrap-up (Michael's summary + conclusions), then 06 evaluation
 
 ### 2026-12-18 (Fri) — 05 cell 6 Jev reasons; features.py; 9a anomaly pre-pass
 **Done:** policy.yaml typed_check_threshold 0.50 (ee74698); cell 6 Jev scores
