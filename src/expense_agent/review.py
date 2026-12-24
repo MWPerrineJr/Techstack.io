@@ -40,7 +40,7 @@ SYSTEM_PROMPT = (
     "below and decide approve, deny, or review.\n"
     "Rules:\n"
     "1. Judge the claim under its submitted category. If the purpose or "
-    "merchant suggests a different category, say so in the rationale. \n"
+    "merchant suggests a different category, say so in the rationale.\n"
     "2. Rule violations come from deterministic checks and are correct: "
     "deny and cite their POL sections.\n"
     "3. Flags and hints are signals, not verdicts: weigh them with the "
@@ -50,7 +50,7 @@ SYSTEM_PROMPT = (
     "you. Choose review only when the policy and the facts do not let "
     "you decide.\n"
     "5. Cite the POL-1 to POL-4 sections your decision rests on; a denial "
-    "must cite at least one \n\n"
+    "must cite at least one.\n\n"
     f"{POLICY_TEXT}"
 )
 

@@ -69,7 +69,7 @@ def ask_human(state: ReviewState, tier: Tier) -> dict[str, Any]:
         "route_reasons": state["route_reasons"],
         "primary_decision": state["primary_decision"],
         "checker_verdict": state["checker_verdict"],
-        "human_decision": state["human_verdict"],
+        "human_decisions": state.get("human_decisions", []),
     }
     # response_schema: an invalid answer is refused and the claim stays open
     answer = interrupt(request, response_schema=HumanAnswer)
@@ -79,7 +79,7 @@ def ask_human(state: ReviewState, tier: Tier) -> dict[str, Any]:
 def manager_node(state: ReviewState) -> dict[str, Any]:
     """Tier 1: record the manager's decision; pass to Finance if needed."""
     decision = ask_human(state, "manager")
-    update: dict[str, Any] = {"human_decisions": decision}
+    update: dict[str, Any] = {"human_decisions": [decision]}
     reasons = finance_reasons(state, decision["decision"])
     if reasons:
         update["route"] = "finance_review"

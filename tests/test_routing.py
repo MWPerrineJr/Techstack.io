@@ -154,8 +154,8 @@ def test_router(
         expected_route = "manager_review"
     else:
         expected_route = f"auto_{state['primary_decision']['decision']}"
-        routed = router_node(state)
-        assert routed == {"route": expected_route, "route_reasons": expected_reasons}
+    routed = router_node(state)
+    assert routed == {"route": expected_route, "route_reasons": expected_reasons}
 
 
 def test_thresholds_match_policy() -> None:
@@ -201,4 +201,5 @@ def test_finance_reasons(
 
 
 def test_next_step_follows_route(claims: list[Claim]) -> None:
-    assert next_step({"claim": claims[0], "route": "finance_review"})
+    state = {"claim": claims[0], "route": "finance_review"}
+    assert next_step(state) == "finance_review"

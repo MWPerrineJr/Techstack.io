@@ -101,7 +101,7 @@ def test_every_policy_id_has_text() -> None:
     "changes",
     [
         {"route": "manager_review"},
-        {"route": "finance_review", "human_decision": [MANAGER_YES]},
+        {"route": "finance_review", "human_decisions": [MANAGER_YES]},
     ],
     ids=["manager pending", "finance pending"],
 )
