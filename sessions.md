@@ -35,7 +35,8 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
-(`data`, `paths`, `policy`, `models`, `rules`, `features`) · tests `tests/` (108 passed)
+(`data`, `paths`, `policy`, `models`, `rules`, `features`, `prepass`, `review`,
+`routing`, `human`) · tests `tests/` (185 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -64,7 +65,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | in progress (9c full graph, 12-19) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: 4 of 5 modules (12-24) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -88,6 +89,8 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-02 Daily summaries in this file; git replaces `.bak` copies
 - 12-09 Full gate (`ruff format --check && ruff check && pytest`) on every
   code commit; git commits from Mac Terminal only
+- 12-21 `git status --short` before the gate: a new module and its test show as two
+  `??` lines
 
 **Data and labels**
 - 11-18 Analytics + forecasting added (01 §7, 01b, 04b, app pages);
@@ -245,6 +248,18 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-19 Unique run id (uuid) per run for thread ids + Langfuse session;
   stand-in reviewer signs "stand-in reviewer" so 06 can exclude it
 - 12-19 05 renumbered: old 3 / 3a / 3b / 4 → 3a / 3b / 3c / 4a
+- 12-21 Agent code moves to `src/` before 06 (option A): four modules, one job each,
+  imports one way review ← routing ← human ← graph; only `graph.py` knows models
+  exist (injected into `build_graph()`)
+- 12-21 `prepass.py`: threshold read from the 04 run (`stored_threshold`), never
+  recomputed per upload; `check_tracking_uri()` refuses a wrong store instead of
+  setting it; `src/` raises, never asserts
+- 12-22 `review.py` reads the policy text at import (`POLICY_IDS` is a type);
+  `Literal[*POLICY_IDS]` kept with `# pyright: ignore[reportInvalidTypeForm]` (one
+  source of truth; the schema enum is the point)
+- 12-22 `stored_decision()` shared by primary and checker; raw text via `.text`
+- 12-23 `finance_reasons` lives in `routing.py` (who reviews); `human.py` records
+  decisions and drafts; `answer_as` is public (stand-ins, 06, app)
 
 ---
 
@@ -256,7 +271,10 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 router: POL-5.7 only when no violation (done 12-19)
 - [x] 05 9b duplicates and splits in the batch pre-pass (done 12-19)
 - [x] 05 9c: full graph + Langfuse, 8 stratified claims (done 12-19)
-- [ ] 05 wrap-up: Michael's summary + conclusions
+- [x] 05 wrap-up: summary + conclusions (done 12-21)
+- [ ] `graph.py`: LLM nodes from injected models, `build_graph()`, stub test of all 4
+      routes + pause/resume; then 05 imports the package and 9c reproduces 8/8
+- [ ] 06 cell 1: run all 330 claims via `start_states` + `build_graph`, cache results
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -272,6 +290,7 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] `rules.py` line 114: drop redundant parens in `detail=(f"...")` (+ pytest)
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 - [ ] 04b 1c: seasonal_strength from robust STL is overstated (Total 0.995)
+- [ ] tests: `OVER_CAP` duplicated in `test_routing` and `test_human` → `conftest.py`
 
 **Before / at 05**
 - [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
@@ -283,14 +302,12 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] 06: measure citation stability (same claim and prompt cited POL-5.4,
       then POL-2.4; the decision held) and stray POL-5 citations
 - [ ] Consider a type checker (pyright): would have caught `model=` for
-      `mode=` and a function returning None
+      `mode=` (twice: 12-14, 12-24), `mon_length`, and a function returning None
 - [ ] App: database checkpointer; `InMemorySaver` loses paused claims
 - [ ] 06: AI-only auto-denials (no violation, hint + both models deny):
       measure error rate; consider routing to manager (R-E006-03-L4, POL-3.5)
 - [ ] 06: anomaly false escalations (R-E003-09-L1 in policy): cost in
       manager reviews
-- [ ] Move graph wiring into one `build_graph()` so real and stub graphs
-      can't drift
 - [ ] 02 receipts (A)
 - [ ] `validate.py` PEP 8 refactor exercise (`docs/reference.md`)
 - [ ] Optional: head-to-head wins table, HGB vs each champion (HGB not
@@ -315,6 +332,27 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-21/24 (Mon–Thu) — 05 closed; agent code into src (4 of 5 modules)
+**Done:** 05 summary + conclusions (2fc17d0); `prepass.py` +12 tests (66d1778); 05 9a/9b
+import it, check 4 `start_states` == 9c state (2292a62); `review.py` +19 (f27178a);
+`routing.py` +30 (5055577, message says "+N"); `human.py` +16 (ac6dccc)
+**Results:** 185 tests pass (was 108), none paid. 9a/9b reproduce 12-18/19 exactly:
+threshold 0.5789, 23 of 330 flagged (12/10/1), alone 49 vs batch 62 (7 dup, 6 split),
+237/62/31
+**Decisions:** see Decisions log (12-21 to 12-23)
+**Errors → lessons:** a layout-only diff hid 10 slips (`get_tracking_url`, missing
+`output_format`, `"metrics. "`, `anomaly_flag`, one-arg `zip`); files in the wrong folder
+(`src/review.py`, `tests/review.py`: pytest skips non-`test_*`, so check the count); a module
+never saved (one `??`); unused import = missing line (`flags: list[Hint]` merged two
+fields); `model=` for `mode=` again; `{POL-\d+\d+}` emptied a dict → 6 failures, 1 cause;
+bare `assert list` inverted the leak test; `mon_length` only warned; dropped
+`**batch_findings` caught by check 4; new Terminal starts in `~`; `+N` left in a commit
+**Learned:** `src/` raises, tests assert; Protocol + stubs test without MLflow or API;
+injected models + one-way imports make the LLM boundary visible; group failures by root
+cause; `set(a) ^ set(b)` to debug a dict mismatch
+**Next:** `graph.py` (LLM nodes from injected models, `build_graph()`, stub test of 4
+routes + pause/resume); then 05 imports it and 9c reproduces 8/8; then 06 cell 1
 
 ### 2026-12-19 (Sat) — 05 POL-5.7 guard, 9b batch rules, 9c full graph
 **Done:** cell 6 POL-5.7 only without a violation (+2 cases, 22); 9b batch
