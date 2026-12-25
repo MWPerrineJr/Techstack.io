@@ -36,7 +36,7 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
 (`data`, `paths`, `policy`, `models`, `rules`, `features`, `prepass`, `review`,
-`routing`, `human`) · tests `tests/` (185 passed)
+`routing`, `human`, `graph`) · tests `tests/` (201 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -65,7 +65,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: 4 of 5 modules (12-24) |
+| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: all 5 modules (12-25); notebook import next |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -260,6 +260,9 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-22 `stored_decision()` shared by primary and checker; raw text via `.text`
 - 12-23 `finance_reasons` lives in `routing.py` (who reviews); `human.py` records
   decisions and drafts; `answer_as` is public (stand-ins, 06, app)
+- 12-25 `build_graph(models, checkpointer=None)`: clients come in as `ReviewModels`;
+  the default checkpointer is in memory, the app passes a database one; every
+  checkpointer uses `claim_serializer()`
 
 ---
 
@@ -272,12 +275,16 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 9b duplicates and splits in the batch pre-pass (done 12-19)
 - [x] 05 9c: full graph + Langfuse, 8 stratified claims (done 12-19)
 - [x] 05 wrap-up: summary + conclusions (done 12-21)
-- [ ] `graph.py`: LLM nodes from injected models, `build_graph()`, stub test of all 4
-      routes + pause/resume; then 05 imports the package and 9c reproduces 8/8
+- [x] `graph.py`: injected model nodes, `build_graph()`, stub tests (done 12-25)
+- [ ] 05 imports the package; 9c reproduces 8/8 (paid)
+- [ ] Before 06: `VAGUE_PURPOSE` says "claim, business_purpose" (should be a dot);
+      fix it as `typed-v3` and re-run the five 5b cases (paid, cheap)
 - [ ] 06 cell 1: run all 330 claims via `start_states` + `build_graph`, cache results
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
+- [ ] Docstring typos: human.py ("-5 cells 7", "for have"), routing.py ("cones",
+      "look(05"), review.py ("module import", "the AI")
 - [ ] Consider `extra="forbid"` on `Claim` (models.py + test; check CSV
       loading first)
 - [ ] 04g: compute the no-amount precision from the ranking (hard-coded
@@ -332,6 +339,27 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-24/25 (Thu–Fri) — port slips fixed; graph.py done (5 of 5 modules)
+**Done:** 9 lines fixed in routing, human, review and their tests (ea4b577);
+`graph.py`: model nodes built from injected clients, `build_graph()`, 16 tests on
+stubs (b51ab53)
+**Results:** 201 tests pass (was 185), none paid. All 4 routes reached, manager and
+Finance pause/resume work, two resumes call each model once. Scratch-copy check:
+putting either `human.py` bug back turns 6 tests red
+**Decisions:** see Decisions log (12-25)
+**Errors → lessons:** 185 green tests hid a crash at every human pause
+(`human_verdict`), a dict given to the list reducer and `POL-6.7`: the router asserts
+sat inside `else`, so escalation cases were never checked, and nothing ran
+`ask_human`. Two tests merged into one (192, not 193): check the count, not just the
+green. `"mount"` for `"amount"`: `model_copy(update=)` does not validate. `"route"`
+(state key) for `"router"` (node): LangGraph refuses it at compile. A collection error
+hides every failure behind it. An empty module fails D100. Unsaved work lost overnight
+**Learned:** break a line on purpose to prove a test can fail; a factory
+(`make_primary_node(client)`) replaces a global, so stubs test the whole graph for
+free; the checkpointer is what lets a claim wait
+**Next:** 05 imports the package; assert `SYSTEM_PROMPT` equals the notebook's v2 text;
+9c reproduces 8/8 (paid, about 24 calls); then 06 cell 1
 
 ### 2026-12-21/24 (Mon–Thu) — 05 closed; agent code into src (4 of 5 modules)
 **Done:** 05 summary + conclusions (2fc17d0); `prepass.py` +12 tests (66d1778); 05 9a/9b
