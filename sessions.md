@@ -36,7 +36,7 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
 (`data`, `paths`, `policy`, `models`, `rules`, `features`, `prepass`, `review`,
-`routing`, `human`, `graph`) · tests `tests/` (201 passed)
+`routing`, `human`, `graph`) · tests `tests/` (204 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -65,7 +65,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: all 5 modules (12-25); 9c imports the package, not re-run yet |
+| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ (12-26; agent code in `src/`) |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -263,6 +263,11 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-25 `build_graph(models, checkpointer=None)`: clients come in as `ReviewModels`;
   the default checkpointer is in memory, the app passes a database one; every
   checkpointer uses `claim_serializer()`
+- 12-26 Vague purpose (Jev, POL-5.3) escalates only claims with no rule violation;
+  category mismatch still escalates a denial (it may belong to another category)
+- 12-26 `typed-v3` kept: 5b passes 5 of 5 (rule set before the run); threshold stays
+  0.50, not tuned on one claim
+- 12-26 05 keeps cell numbers 5b, 9a–9c; retired cells are in git at 47e910e
 
 ---
 
@@ -277,12 +282,9 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 wrap-up: summary + conclusions (done 12-21)
 - [x] `graph.py`: injected model nodes, `build_graph()`, stub tests (done 12-25)
 - [x] 05 step 1: 9c uses `build_graph()` (done 12-25, 6fbc42b; not re-run yet)
-- [ ] 05 step 2: decide, retire the moved cells (proposal in the 12-24/25 entry) or
-      keep the step-by-step demos and import their definitions
-- [ ] 05 step 3: Restart & Run All (paid, about 24 calls in 9c); compare with the
-      12-19 table, 8/8
-- [ ] After step 3, before 06: `VAGUE_PURPOSE` says "claim, business_purpose" (should be a dot);
-      fix it as `typed-v3` and re-run the five 5b cases (paid, cheap)
+- [x] 05 step 2: moved cells retired, one client cell (done 12-26, a147d8d)
+- [x] 05 step 3: paid re-run matches 12-19, 8/8 finals and routes (done 12-26)
+- [x] `typed-v3`: `claim.business_purpose` typo fixed, 5b 5 of 5 (done 12-26, c7f7726)
 - [ ] 06 cell 1: run all 330 claims via `start_states` + `build_graph`, cache results
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
@@ -302,14 +304,18 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] Optional: Args for `fit_growth_model`; 04b 2c weighted-bias assert
 - [ ] 04b 1c: seasonal_strength from robust STL is overstated (Total 0.995)
 - [ ] tests: `OVER_CAP` duplicated in `test_routing` and `test_human` → `conftest.py`
+- [ ] 05 9b check 2: the second half of the assert message is a separate line and
+      never prints
 
 **Before / at 05**
 - [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
 
 **Later**
 - [ ] 06: Jev mismatch separation (GitHub 0.29, Nobu 0.73), count scores
-      0.30–0.70; run-to-run spread (±0.03); vague/merchant overlap (Nobu
+      0.30–0.70; run-to-run spread (up to 0.11 seen); vague/merchant overlap (Nobu
       vague 0.26)
+- [ ] 06: "Tool required for daily work" covers 33 claims, 31 not denied: measure how
+      many go to a manager for a vague purpose
 - [ ] 06: measure citation stability (same claim and prompt cited POL-5.4,
       then POL-2.4; the decision held) and stray POL-5 citations
 - [ ] Consider a type checker (pyright): would have caught `model=` for
@@ -343,6 +349,24 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-26 (Sat) — 05 finished: cells retired, router guard, typed-v3
+**Done:** 05 step 2: nine cells moved to `src/` retired, one client cell + live
+check (a147d8d); router: a vague purpose no longer escalates a rule denial, +2 tests
+(8da6ccc); `typed-v3`: `claim.business_purpose` typo fixed, +1 test (c7f7726); 9c
+paid re-run on both changes
+**Results:** 204 tests pass. 9c run 1: 8/8 finals, 7/8 routes (Zoom duplicate went to
+a manager, vague 0.50); run 2: 8/8 finals, 8/8 routes vs 12-19. 5b passes 5 of 5.
+Zoom vague: v2 0.41–0.50 (4 readings, mean 0.47), v3 0.34–0.42 (5, mean 0.38)
+**Decisions:** see Decisions log (12-26)
+**Errors → lessons:** reflections deleted with their cells, recovered from git; one
+line of a two-line string replaced → syntax error (show the whole string); import
+typos found by diffing against the tested version; Run All pays for 9c when only 5b
+was needed
+**Learned:** a score at the threshold makes the route a coin flip; an unchanged
+question moved 0.11 between runs (Nobu mismatch), so a 0.09 shift is not proof; stubs
+never read the prompt, so test its text; write the test first and watch it fail
+**Next:** 06 cell 1: run all 330 claims once, cache the results
 
 ### 2026-12-24/25 (Thu–Fri) — port slips fixed; graph.py done (5 of 5 modules)
 **Done:** 9 lines fixed in routing, human, review and their tests (ea4b577);
