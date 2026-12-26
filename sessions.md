@@ -65,7 +65,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 03 | policy_rules → `expense_agent.rules` | ✅ (9b hints, 12-10) |
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
-| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: all 5 modules (12-25); notebook import next |
+| 05 | agent_graph (LangGraph, HITL, D, F) | ✅ notebook (12-21); to `src/`: all 5 modules (12-25); 9c imports the package, not re-run yet |
 | 06 | evaluation | not started |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
@@ -276,8 +276,12 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 9c: full graph + Langfuse, 8 stratified claims (done 12-19)
 - [x] 05 wrap-up: summary + conclusions (done 12-21)
 - [x] `graph.py`: injected model nodes, `build_graph()`, stub tests (done 12-25)
-- [ ] 05 imports the package; 9c reproduces 8/8 (paid)
-- [ ] Before 06: `VAGUE_PURPOSE` says "claim, business_purpose" (should be a dot);
+- [x] 05 step 1: 9c uses `build_graph()` (done 12-25, 6fbc42b; not re-run yet)
+- [ ] 05 step 2: decide, retire the moved cells (proposal in the 12-24/25 entry) or
+      keep the step-by-step demos and import their definitions
+- [ ] 05 step 3: Restart & Run All (paid, about 24 calls in 9c); compare with the
+      12-19 table, 8/8
+- [ ] After step 3, before 06: `VAGUE_PURPOSE` says "claim, business_purpose" (should be a dot);
       fix it as `typed-v3` and re-run the five 5b cases (paid, cheap)
 - [ ] 06 cell 1: run all 330 claims via `start_states` + `build_graph`, cache results
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
@@ -343,10 +347,13 @@ _Newest first. Template:_
 ### 2026-12-24/25 (Thu–Fri) — port slips fixed; graph.py done (5 of 5 modules)
 **Done:** 9 lines fixed in routing, human, review and their tests (ea4b577);
 `graph.py`: model nodes built from injected clients, `build_graph()`, 16 tests on
-stubs (b51ab53)
+stubs (b51ab53); 05 9c: hand wiring replaced by `build_graph(ReviewModels(...))`,
+`run_claim` takes a start state from 9b `states` (6fbc42b)
 **Results:** 201 tests pass (was 185), none paid. All 4 routes reached, manager and
 Finance pause/resume work, two resumes call each model once. Scratch-copy check:
-putting either `human.py` bug back turns 6 tests red
+putting either `human.py` bug back turns 6 tests red. Source comparison of 05 with
+`src/`: prompt v2 identical; logic the same except two intended changes (`ask_human`
+defaults to `[]`, `answer_as` takes a `note`)
 **Decisions:** see Decisions log (12-25)
 **Errors → lessons:** 185 green tests hid a crash at every human pause
 (`human_verdict`), a dict given to the list reducer and `POL-6.7`: the router asserts
@@ -358,8 +365,10 @@ hides every failure behind it. An empty module fails D100. Unsaved work lost ove
 **Learned:** break a line on purpose to prove a test can fail; a factory
 (`make_primary_node(client)`) replaces a global, so stubs test the whole graph for
 free; the checkpointer is what lets a claim wait
-**Next:** 05 imports the package; assert `SYSTEM_PROMPT` equals the notebook's v2 text;
-9c reproduces 8/8 (paid, about 24 calls); then 06 cell 1
+**Next:** 05 step 2. Proposal, not decided: retire 3a, 3b, 4b, 6, 7, 8 (covered by
+tests) with markdown notes; merge 3c, 4a, 5a into one "build the clients" cell; keep the
+five live Jev cases in 5b and all of 9a–9c. Predict which of the 8 claims is most likely
+to change route, then step 3 (paid run); then `typed-v3`; then 06 cell 1
 
 ### 2026-12-21/24 (Mon–Thu) — 05 closed; agent code into src (4 of 5 modules)
 **Done:** 05 summary + conclusions (2fc17d0); `prepass.py` +12 tests (66d1778); 05 9a/9b
