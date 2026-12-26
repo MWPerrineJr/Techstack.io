@@ -30,9 +30,14 @@ def escalation_reasons(state: ReviewState) -> list[str]:
     # POL-5.7 adds information only when the rules found nothing to deny
     if state.get("anomaly_flagged") and not state["violations"]:
         reasons.append("POL-5.7 anomaly")
+
     for name, score in state["typed_checks"]["scores"].items():
-        if score >= TYPED_THRESHOLD:
-            reasons.append(f"{TYPED_REFS[name]} {name}")
+        if score < TYPED_THRESHOLD:
+            continue
+        # a clearer purpose cannot undo a broken rule, so nothing to review
+        if name == "vague_purpose" and state["violations"]:
+            continue
+        reasons.append(f"{TYPED_REFS[name]} {name}")
     if primary.get("parse_failed"):
         return [*reasons, "POL-5.5 primary_unreadable"]
     if primary["decision"] == "review":

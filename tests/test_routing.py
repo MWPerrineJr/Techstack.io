@@ -123,6 +123,12 @@ ROUTING_CASES = [
         {"typed_checks": jev_scores(vague=0.90)},
         ["POL-5.3 vague_purpose"],
     ),
+    ("deny + vague purpose", DENIED | {"typed_checks": jev_scores(vague=0.90)}, []),
+    (
+        "deny + mismatch",
+        DENIED | {"typed_checks": jev_scores(mismatch=0.90)},
+        ["POL-5.4 category_mismatch"],
+    ),
     (
         "mismatch at the threshold",
         {"typed_checks": jev_scores(mismatch=0.50)},
