@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
@@ -8,6 +9,9 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from expense_agent.graph import (
+    CATEGORY_MISMATCH,
+    TYPED_FIELDS,
+    VAGUE_PURPOSE,
     ReviewModels,
     build_graph,
     build_typed_questions,
@@ -124,7 +128,15 @@ def test_typed_checks_send_only_three_fields(meal: Claim) -> None:
     }
     assert checks["scores"] == {"category_mismatch": 0.9, "vague_purpose": 0.9}
     assert checks["model"] == "jev-stub"
-    assert checks["version"] == "typed-v2"
+    assert checks["version"] == "typed-v3"
+
+
+def test_questions_point_at_the_fields_they_are_sent() -> None:
+    # typed-v2 said "claim, business_purpose": a typo no other test could see
+    vague = set(re.findall(r"claim\.(\w+)", VAGUE_PURPOSE.instructions))
+    mismatch = set(re.findall(r"claim\.(\w+)", CATEGORY_MISMATCH.instructions))
+    assert vague == TYPED_FIELDS
+    assert mismatch == {"category", "merchant"}
 
 
 def test_missing_purpose_is_not_asked(meal: Claim) -> None:

@@ -34,11 +34,11 @@ from expense_agent.routing import next_step, router_node
 from expense_agent.rules import HINT_RULES, apply_rules, collect_findings
 
 POLICY = load_policy(POLICY_PATH)
-TYPED_CHECKS_VERSION = "typed-v2"  # change it whenever a question changes
+TYPED_CHECKS_VERSION = "typed-v3"  # change it whenever a question changes
 TYPED_FIELDS = {"category", "merchant", "business_purpose"}
 
 VAGUE_PURPOSE = Noul(
-    "Does claim, business_purpose leave unclear why this claim.category "
+    "Does claim.business_purpose leave unclear why this claim.category "
     "purchase at claim.merchant was needed?",
     criteria={
         "true": (
