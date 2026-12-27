@@ -66,7 +66,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | ✅ (12-26; agent code in `src/`) |
-| 06 | evaluation | not started |
+| 06 | evaluation | started 12-26 (cells 1–3 of the setup) |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
 ---
@@ -269,6 +269,14 @@ _One line each. Date = when decided. Detail in the archive._
   0.50, not tuned on one claim
 - 12-26 05 keeps cell numbers 5b, 9a–9c; retired cells are in git at 47e910e
 
+**Evaluation (06)**
+- 12-26 Cache model answers, not routes: the key hashes what the models see (prompt,
+  message, schema, models, Jev questions); thresholds and router code are not in it,
+  so routes are recomputed for free
+- 12-26 Score the agent's own route (approve, deny, review): a claim stops at the
+  manager's pause, no stand-in reviewer
+- 12-26 Cell 1 of every notebook holds only the imports
+
 ---
 
 ## Open items
@@ -285,7 +293,9 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 step 2: moved cells retired, one client cell (done 12-26, a147d8d)
 - [x] 05 step 3: paid re-run matches 12-19, 8/8 finals and routes (done 12-26)
 - [x] `typed-v3`: `claim.business_purpose` typo fixed, 5b 5 of 5 (done 12-26, c7f7726)
-- [ ] 06 cell 1: run all 330 claims via `start_states` + `build_graph`, cache results
+- [x] 06 cells 1–3: imports, setup, answer cache (done 12-26)
+- [ ] 06 cell 4: resumable runner, tested on stubs
+- [ ] 06 cell 5: paid pilot, about 5 claims (cost and time), then all 330
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -350,14 +360,15 @@ _Newest first. Template:_
 **Next:** the first cell for next time
 ```
 
-### 2026-12-26 (Sat) — 05 finished: cells retired, router guard, typed-v3
+### 2026-12-26 (Sat) — 05 finished; 06 started (cells 1–3)
 **Done:** 05 step 2: nine cells moved to `src/` retired, one client cell + live
 check (a147d8d); router: a vague purpose no longer escalates a rule denial, +2 tests
 (8da6ccc); `typed-v3`: `claim.business_purpose` typo fixed, +1 test (c7f7726); 9c
-paid re-run on both changes
+paid re-run on both changes; 06 cells 1–3: imports, setup, answer cache (all free)
 **Results:** 204 tests pass. 9c run 1: 8/8 finals, 7/8 routes (Zoom duplicate went to
 a manager, vague 0.50); run 2: 8/8 finals, 8/8 routes vs 12-19. 5b passes 5 of 5.
-Zoom vague: v2 0.41–0.50 (4 readings, mean 0.47), v3 0.34–0.42 (5, mean 0.38)
+Zoom vague: v2 0.41–0.50 (4 readings, mean 0.47), v3 0.34–0.42 (5, mean 0.38).
+06: 330 start states (62 rule denials, 23 anomalies), 330 unique cache keys
 **Decisions:** see Decisions log (12-26)
 **Errors → lessons:** reflections deleted with their cells, recovered from git; one
 line of a two-line string replaced → syntax error (show the whole string); import
@@ -365,8 +376,12 @@ typos found by diffing against the tested version; Run All pays for 9c when only
 was needed
 **Learned:** a score at the threshold makes the route a coin flip; an unchanged
 question moved 0.11 between runs (Nobu mismatch), so a 0.09 shift is not proof; stubs
-never read the prompt, so test its text; write the test first and watch it fail
-**Next:** 06 cell 1: run all 330 claims once, cache the results
+never read the prompt, so test its text; write the test first and watch it fail;
+hash what the models see, so a forgotten version bump still changes the key
+**Next:** 06 cell 2: restore the `n_flagged == 23` assert (two asserts merged into
+one); then cell 4, the resumable runner (code in the 12-26 chat, stub-tested; needs 8
+new imports in cell 1). Question: why 11 primary calls for 10 claims? Then cell 5:
+paid pilot of about 5 claims for cost and time, before all 330
 
 ### 2026-12-24/25 (Thu–Fri) — port slips fixed; graph.py done (5 of 5 modules)
 **Done:** 9 lines fixed in routing, human, review and their tests (ea4b577);
