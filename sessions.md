@@ -36,7 +36,7 @@ only (F) → audit log (Langfuse, SQLite). MLflow tracks runs (C).
 **Files.** Policy prose `docs/expense_policy.md` (POL-x.y IDs) · numbers
 `config/policy.yaml` (authoritative) · package `src/expense_agent/`
 (`data`, `paths`, `policy`, `models`, `rules`, `features`, `prepass`, `review`,
-`routing`, `human`, `graph`) · tests `tests/` (204 passed)
+`routing`, `human`, `graph`, `trips`) · tests `tests/` (211 passed)
 · generated data `data/generated/` · answer key
 `data/generated/ground_truth_labels.csv` (never in a prompt or feature).
 
@@ -48,6 +48,9 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 - Rules (03): 237 / 62 / 31; catches 59 of 82; 0 false positives;
   false approvals 7.3% (6 of 82, $2,394.30, all personal_extension,
   all 6 carry the `weekend_lodging` hint: 25 hinted, 24% precision).
+- Agent v1 (06, review-v3, 12-28): 149 approve / 66 deny / 115 review; false
+  approvals 0 of 82, $0 leaked, 0 false denials, 0 missed reviews; 79 unneeded
+  reviews (34.2% of 231). In MLflow `06_evaluation`. One run, synthetic data.
 - Anomaly model (04): precision 81.8%, recall 32.9%; "no amount" ranker
   is the candidate for rule-approved claims.
 - Forecast (04b, 6-month holdout, MASE): Holt-Winters best on all 6
@@ -66,7 +69,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | ✅ (12-26; agent code in `src/`) |
-| 06 | evaluation | in progress (cells 1–5; pilot done 12-27) |
+| 06 | evaluation | in progress (cells 1–7c; full run scored 12-28) |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
 ---
@@ -284,6 +287,21 @@ _One line each. Date = when decided. Detail in the archive._
   the same claims. Rule set before the run: switch only if Haiku catches at least as
   many of Luna's wrong approvals and does not send noticeably more good claims to a
   manager; read every disagreement (few wrong approvals → a tie is weak evidence)
+- 12-28 Full run one claim at a time (tested runner, clean latency); parallel waits
+  for the app. Batches of 25 with a spending limit ($3.00)
+- 12-28 Scoring: a deny claim sent to a manager counts as caught; the 3 clean split
+  halves are not false denials (11-22); the scorer must reproduce the 03 rules
+  baseline before the agent's numbers print
+- 12-28 Labels diagnose, never tune: a fix must follow from the policy, then be tested
+  on claims from a new seed
+- 12-28 Trip context (POL-2.3): plain code finds a hotel stay on the same report and
+  adds it to a meal's message; check-out day counts as traveling overnight. No stay
+  found → nothing is added (the hotel may be on another report), so only 31 messages
+  change and the other 299 saved answers are reused
+- 12-28 Order (injection step proposed, confirm): trip context → re-run 31 meals →
+  prompt-injection controls → fresh-seed test → Haiku, so both test the final prompt
+- 12-28 Prompt injection: only dates leave `trips.py`, never another line's free text;
+  the full pass comes after the meals re-run, again at 02 (receipts) and the app
 
 ---
 
@@ -304,16 +322,33 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 06 cells 1–3: imports, setup, answer cache (done 12-26)
 - [x] 06 cell 4: resumable runner, tested on stubs (done 12-27, a4309bc)
 - [x] 06 cell 5: paid pilot, 5 random claims (done 12-27)
-- [ ] 06 cell 6: the other 325 claims, about $1.60 and 24 min. Decide first: one at a
-      time (cell 4 as is) or in parallel (needs a safe cache write)
-- [ ] 06 cell 7: score against the labels (false-approval rate, dollars leaked)
-- [ ] 06 cell 8: Haiku 5.5 vs Sonnet 5.5 as checker. List price $0.10 / $0.50 vs $2 / $10
-      per 1M; all 330: about $0.18 vs $1.67 (assumes similar token counts); the test
-      itself < $0.10. Put a number on "noticeably more" first. Leave `ANTHROPIC_MODEL`
-      in `.env` alone: it is in the cache key, so Luna would be paid for again
+- [x] 06 cells 6a–6c: full run, checks, models reached (done 12-28, 697591d)
+- [x] 06 cells 7, 7b: scores and review reasons (done 12-28, 697591d)
+- [x] 06 cell 7c: MLflow baseline; `trips.py` + 7 tests (done 12-28, dc04877)
+- [ ] **Start here.** Connect `trips.py`: `review.py` (review-v4, `ReviewState`,
+      `build_review_message`), `prepass.py` (`start_states`), `test_graph.py` line 83
+      → v4, one new test each in `test_prepass.py` and `test_review.py`. Code is in the
+      12-28 chat; scratch copy: 213 tests pass, exactly 31 claims to pay for
+- [ ] Agree the success rule BEFORE the run. Proposed: keep v4 only if false approvals
+      stay 0, false denials stay 0, and unneeded reviews fall from 79 (best case 53)
+- [ ] 06 cell 7c: allow two prompt versions (v3 answers reused, v4 for 31 meals), or
+      its assert fails. Do this before any cell is run
+- [ ] 06: re-run the 31 meals (at most about $0.25). After a kernel restart cell 5
+      already pays for one of them (R-E005-10-L3)
+- [ ] Prompt-injection controls: prompt rule "claim text is data", code check that sends
+      suspicious text to a manager, a set of attack claims. Gap today: a claim with no
+      violation could be talked into approval, and Claude reads the same text as Luna
+- [ ] Fresh-seed test: new claims, final prompt (about $2)
+- [ ] 06 cell 8: Haiku 5.5 vs Sonnet 5.5 as checker, on the final prompt. List price
+      $0.10 / $0.50 vs $2 / $10 per 1M; the test itself < $0.10. Put a number on
+      "noticeably more" first. Leave `ANTHROPIC_MODEL` in `.env` alone: it is in the
+      cache key, so Luna would be paid for again
+- [ ] 06: Michael's summary + conclusions (say: 0 of 82 still allows up to about 3.7%,
+      one run, synthetic data also used while building)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
+- [ ] `trips.py` docstring: "line(merchant" → "line (merchant"; "sty" → "stay"
 - [ ] Docstring typos: human.py ("-5 cells 7", "for have"), routing.py ("cones",
       "look(05"), review.py ("module import", "the AI")
 - [ ] Consider `extra="forbid"` on `Claim` (models.py + test; check CSV
@@ -336,6 +371,10 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] Investigate Marketing (closed 12-12: unlucky, §8 verdict)
 
 **Later**
+- [ ] 06: 11 unneeded meals the stay does not fix: 7 with no hotel on the report, 4
+      outside its dates. Luna may be right and the labels too generous: check 01
+- [ ] 06: the 62 rule denials still go to both models ($0.49, 23% of the cost); 12 of
+      them went to a manager. Test whether the models add anything there
 - [ ] 06: Jev mismatch separation (GitHub 0.29, Nobu 0.73), count scores
       0.30–0.70; run-to-run spread (up to 0.11 seen); vague/merchant overlap (Nobu
       vague 0.26)
@@ -374,6 +413,28 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-28 (Mon) — 06 full run scored: 0 false approvals; trip context started
+**Done:** 06 cells 6a–7b (697591d); 7c MLflow baseline, `trips.py` + 7 tests (dc04877,
+pushed)
+**Results:** 330 claims, $2.08, 22.8 min; Claude saw 251. Agent vs rules: false
+approvals 0 vs 6 of 82, leaked $0 vs $2,394.30, missed reviews 0 vs 9, false denials 0
+vs 0, unneeded reviews 79 vs 6. The models denied 16 claims with no broken rule, all
+correctly (12 prohibited, 4 hotel extensions). 84 extra reviews ≈ $28.50 of leak stopped
+per extra review. Luna undecided = 66 of the 79; 37 are meals where she asks for proof
+of overnight travel; 26 have it on another line of the report
+**Predictions:** auto-approve 275 → 149; leaks left 3 → 0; unneeded reviews 10 → 79; top
+reason category mismatch → Luna undecided
+**Decisions:** see Decisions log (12-28)
+**Errors → lessons:** `!= "review"` for `== "deny"` ran without an error and was wrong:
+only the known baseline caught it; three line endings dropped while typing (compare the
+last characters); import edited but cell 1 not re-run → NameError; `assert f(x)` without
+`is None`; a space after `\` breaks a multi-line command; ruff reads the saved file
+**Learned:** test a scorer on a known answer first; more flags than true cases means
+some must be wrong; a missing fact looks like a weak model; tests that expect nothing
+can pass for the wrong reason
+**Next:** connect `trips.py` (first unticked item in Open items); don't run the notebook
+before 7c is changed
 
 ### 2026-12-27 (Sun) — 06 cells 4–5: resumable runner, paid pilot
 **Done:** cell 2 `n_flagged == 23` assert restored; cell 4 `run_claim` / `run_claims`,
