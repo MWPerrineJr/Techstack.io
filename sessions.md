@@ -66,7 +66,7 @@ policy (24.8%), labels 231 approve / 82 deny / 17 review. Spend history:
 | 04 | anomaly_model (B, C) | ✅ (skip guard, 12-11) |
 | 04b | spend_forecast | ✅ (§8 Marketing closed 12-12) |
 | 05 | agent_graph (LangGraph, HITL, D, F) | ✅ (12-26; agent code in `src/`) |
-| 06 | evaluation | started 12-26 (cells 1–3 of the setup) |
+| 06 | evaluation | in progress (cells 1–5; pilot done 12-27) |
 | — | Streamlit app (+ Analytics, Forecast pages) → Docker (E) | later |
 
 ---
@@ -276,6 +276,10 @@ _One line each. Date = when decided. Detail in the archive._
 - 12-26 Score the agent's own route (approve, deny, review): a claim stops at the
   manager's pause, no stand-in reviewer
 - 12-26 Cell 1 of every notebook holds only the imports
+- 12-27 Pilot claims are drawn at random (seed 42): it estimates cost and time;
+  stratified picks (05 9c) test coverage
+- 12-27 Cost = tokens × list price in `PRICES` (checked 12-27; no cache rates, no Jev);
+  every model in use must have a price before any paid call
 
 ---
 
@@ -294,8 +298,11 @@ _One line each. Date = when decided. Detail in the archive._
 - [x] 05 step 3: paid re-run matches 12-19, 8/8 finals and routes (done 12-26)
 - [x] `typed-v3`: `claim.business_purpose` typo fixed, 5b 5 of 5 (done 12-26, c7f7726)
 - [x] 06 cells 1–3: imports, setup, answer cache (done 12-26)
-- [ ] 06 cell 4: resumable runner, tested on stubs
-- [ ] 06 cell 5: paid pilot, about 5 claims (cost and time), then all 330
+- [x] 06 cell 4: resumable runner, tested on stubs (done 12-27, a4309bc)
+- [x] 06 cell 5: paid pilot, 5 random claims (done 12-27)
+- [ ] 06 cell 6: the other 325 claims, about $1.60 and 24 min. Decide first: one at a
+      time (cell 4 as is) or in parallel (needs a safe cache write)
+- [ ] 06 cell 7: score against the labels (false-approval rate, dollars leaked)
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -359,6 +366,25 @@ _Newest first. Template:_
 **Learned:** 1–3 bullets
 **Next:** the first cell for next time
 ```
+
+### 2026-12-27 (Sun) — 06 cells 4–5: resumable runner, paid pilot
+**Done:** cell 2 `n_flagged == 23` assert restored; cell 4 `run_claim` / `run_claims`,
+crash and resume tested on stubs (a4309bc); cell 5 `claim_cost` + pilot of 5 random
+claims; 5 answers saved in `data/evaluation/agent_outputs.jsonl`
+**Results:** cell 4: 4 saved before the crash, 10 after resuming, 11 primary calls.
+Pilot: 1 auto-approve, 1 auto-deny, 3 manager; $0.025 total, 2.4–6.0 s per claim. All
+330 one at a time: about $1.67 (0.09–2.75) and 24 min (13–33). The range is the cheapest
+and dearest claim × 330, not a CI. Claude is 94% of the cost: a claim that skips the
+checker costs about $0.0003, one that doesn't about $0.008
+**Decisions:** see Decisions log (12-27)
+**Errors → lessons:** `claude-sonnet-5.5` for `-5-5` in `PRICES` → KeyError after the
+paid calls, but the answers were already saved, so the re-run was free; Claude's
+pre-check priced only one model → it now prices both names from `.env`; an 86-character
+line (added comment) would have failed ruff
+**Learned:** check what you can before paying, save before you check; the lost call
+counts too (4 + 1 + 6 = 11); random sample to estimate, stratified to cover
+**Next:** commit cell 5 if `git status` still shows it; then 06 cell 6: choose one at a
+time or parallel, run the other 325; then cell 7, scoring
 
 ### 2026-12-26 (Sat) — 05 finished; 06 started (cells 1–3)
 **Done:** 05 step 2: nine cells moved to `src/` retired, one client cell + live
