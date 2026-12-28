@@ -280,6 +280,10 @@ _One line each. Date = when decided. Detail in the archive._
   stratified picks (05 9c) test coverage
 - 12-27 Cost = tokens × list price in `PRICES` (checked 12-27; no cache rates, no Jev);
   every model in use must have a price before any paid call
+- 12-27 Test a cheaper checker (Haiku 5.5) after the Sonnet run, checker step only, on
+  the same claims. Rule set before the run: switch only if Haiku catches at least as
+  many of Luna's wrong approvals and does not send noticeably more good claims to a
+  manager; read every disagreement (few wrong approvals → a tie is weak evidence)
 
 ---
 
@@ -303,6 +307,10 @@ _One line each. Date = when decided. Detail in the archive._
 - [ ] 06 cell 6: the other 325 claims, about $1.60 and 24 min. Decide first: one at a
       time (cell 4 as is) or in parallel (needs a safe cache write)
 - [ ] 06 cell 7: score against the labels (false-approval rate, dollars leaked)
+- [ ] 06 cell 8: Haiku 5.5 vs Sonnet 5.5 as checker. List price $0.10 / $0.50 vs $2 / $10
+      per 1M; all 330: about $0.18 vs $1.67 (assumes similar token counts); the test
+      itself < $0.10. Put a number on "noticeably more" first. Leave `ANTHROPIC_MODEL`
+      in `.env` alone: it is in the cache key, so Luna would be paid for again
 - [ ] Optional: load `@champion` from a fresh `uv run python` process
 
 **Small fixes**
@@ -384,7 +392,8 @@ line (added comment) would have failed ruff
 **Learned:** check what you can before paying, save before you check; the lost call
 counts too (4 + 1 + 6 = 11); random sample to estimate, stratified to cover
 **Next:** commit cell 5 if `git status` still shows it; then 06 cell 6: choose one at a
-time or parallel, run the other 325; then cell 7, scoring
+time or parallel, run the other 325 on Sonnet; then cell 7, scoring; then cell 8, the
+Haiku checker test
 
 ### 2026-12-26 (Sat) — 05 finished; 06 started (cells 1–3)
 **Done:** 05 step 2: nine cells moved to `src/` retired, one client cell + live
