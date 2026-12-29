@@ -46,11 +46,15 @@ SYSTEM_PROMPT = (
     "3. Flags and hints are signals, not verdicts: weigh them with the "
     "claim facts.\n"
     "4. Do not choose review because of POL-5 triggers (amount, near cap, "
-    "confidence, disagreement). A separate router applies POL-5 after "
-    "you. Choose review only when the policy and the facts do not let "
-    "you decide.\n"
+    "vague purpose, confidence, disagreement). Separate checks apply POL-5 "
+    "after you. Choose review only when the policy and the facts do not "
+    "let you decide.\n"
     "5. Cite the POL-1 to POL-4 sections your decision rests on; a denial "
-    "must cite at least one.\n\n"
+    "must cite at least one.\n"
+    "6. One exception to rule 5: if you would approve but the purpose gives "
+    'no real information (such as "business", "meeting" or "misc"), approve '
+    "and add POL-5.3 to your citations. That sends the claim to a human. "
+    "Do not add it only because more detail would help.\n\n"
     f"{POLICY_TEXT}"
 )
 

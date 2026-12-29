@@ -66,6 +66,12 @@ def test_prompt_carries_the_policy() -> None:
     assert "{POLICY_TEXT}" not in SYSTEM_PROMPT  # 12-14: missing f prefix
 
 
+def test_prompt_leaves_vague_purposes_to_pol_5() -> None:
+    rules = SYSTEM_PROMPT.removesuffix(POLICY_TEXT)
+    assert "vague purpose, confidence, disagreement" in rules
+    assert "add POL-5.3 to your citations" in rules
+
+
 @pytest.mark.parametrize(
     "change",
     [

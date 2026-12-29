@@ -36,6 +36,7 @@ BASE = {
 }
 DENIED = {"violations": [OVER_CAP], "primary_decision": DENY_OK}
 CITES_MISMATCH = DENY_OK | {"policy_refs": ["POL-2.3", "POL-5.4"]}
+CITES_VAGUE = APPROVE_OK | {"policy_refs": ["POL-5.3"]}
 CITES_ONLY_POL5 = DENY_OK | {"policy_refs": ["POL-5.1"]}
 SKIPPED = {"skipped": True}
 
@@ -123,7 +124,25 @@ ROUTING_CASES = [
         {"typed_checks": jev_scores(vague=0.90)},
         ["POL-5.3 vague_purpose"],
     ),
-    ("deny + vague purpose", DENIED | {"typed_checks": jev_scores(vague=0.90)}, []),
+    ("vague 0.45, mo model cites it", {"typed_checks": jev_scores(0.45)}, []),
+    (
+        "vague 0.45, Luna cites it",
+        {"typed_checks": jev_scores(0.45), "primary_decision": CITES_VAGUE},
+        ["POL-5.3 cited_by_model"],
+    ),
+    (
+        "vague 0.45, only Claude cites it",
+        {
+            "typed_checks": jev_scores(0.45),
+            "checker_verdict": {"agrees": True, "policy_refs": ["POL-5.3"]},
+        },
+        ["POL-5.3 cited_by_model"],
+    ),
+    (
+        "deny + vague purpose",
+        DENIED | {"typed_checks": jev_scores(vague=0.90)},
+        [],
+    ),
     (
         "deny + mismatch",
         DENIED | {"typed_checks": jev_scores(mismatch=0.90)},
