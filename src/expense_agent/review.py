@@ -29,7 +29,7 @@ POLICY_DOC_PATH = PROJECT_ROOT / "docs" / "expense_policy.md"
 POLICY_TEXT = POLICY_DOC_PATH.read_text(encoding="utf-8")
 POLICY_IDS = tuple(dict.fromkeys(re.findall(r"POL-\d+\.\d+", POLICY_TEXT)))
 DENIAL_IDS = tuple(ref for ref in POLICY_IDS if not ref.startswith("POL-5."))
-PROMPT_VERSION = "review-v3"  # v2 prompt + schema that lists the valid IDs
+PROMPT_VERSION = "review-v4"  # v3 prompt + the hotel stay that covers a meal
 
 Route = Literal["auto_approve", "auto_deny", "manager_review", "finance_review"]
 PolicyRef = Annotated[str, Field(pattern=POLICY_REF_PATTERN)]
@@ -77,6 +77,7 @@ class ReviewState(TypedDict, total=False):
     human_decisions: Annotated[list[dict[str, Any]], operator.add]
     # draft of the notification to the employee; stored only, never sent (F)
     notification_draft: str
+    overnight_stay: dict[str, str]  # hotel stay that covers a meal (trips.py)
 
 
 class ReviewDecision(BaseModel):
@@ -124,13 +125,19 @@ class CitedReviewDecision(ReviewDecision):
 
 
 def build_review_message(state: ReviewState) -> str:
-    """Serialize the claim and its rule findings as JSON for the reviewer."""
+    """Serialize the claim and its rule findings as JSON for the reviewer.
+
+    The hotel stay is added only when one was found, so every other
+    message (and its saved answer in 06) stays the same.
+    """
     payload = {
         "claim": state["claim"].model_dump(mode="json"),
         "violations": [f.model_dump() for f in state.get("violations", [])],
         "flags": [f.model_dump() for f in state.get("flags", [])],
         "hints": [f.model_dump() for f in state.get("hints", [])],
     }
+    if "overnight_stay" in state:
+        payload["overnight_stay"] = state["overnight_stay"]
     return json.dumps(payload, indent=2)
 
 

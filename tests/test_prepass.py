@@ -137,3 +137,13 @@ def test_check_tracking_uri_refuses_another_store(
     monkeypatch.setattr(mlflow, "get_tracking_uri", lambda: "sqlite:///mlflow.db")
     with pytest.raises(RuntimeError, match="expected"):
         check_tracking_uri()
+
+
+def test_start_states_add_the_stay_to_covered_meals(
+    claims_df: pd.DataFrame, policy: Policy
+) -> None:
+    scorer = FixedScorer([0.0] * len(claims_df))
+    states = start_states(claims_df, policy, scorer, threshold=0.5)
+    with_stay = [state for state in states.values() if "overnight_stay" in state]
+    assert len(with_stay) == 31  # generated data, seed 42
+    assert {state["claim"].category for state in with_stay} == {"Meals"}

@@ -171,3 +171,13 @@ def test_stored_decision_keeps_a_failure_for_the_router() -> None:
     assert stored["raw_content"] == "{oops"
     assert "bad json" in stored["error"]
     assert stored["model"] == "test-model"
+
+
+def test_review_message_adds_only_a_known_stay(claims: list[Claim]) -> None:
+    stay = {"check_in": "2026-05-25", "check_out": "2026-05-26"}
+    without = json.loads(build_review_message({"claim": claims[0]}))
+    with_stay = json.loads(
+        build_review_message({"claim": claims[0], "overnight_stay": stay})
+    )
+    assert "overnight_stay" not in without
+    assert with_stay == without | {"overnight_stay": stay}

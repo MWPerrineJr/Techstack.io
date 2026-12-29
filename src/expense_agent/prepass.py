@@ -24,6 +24,7 @@ from expense_agent.models import Claim, Finding, to_claims
 from expense_agent.paths import PROJECT_ROOT
 from expense_agent.policy import Policy
 from expense_agent.rules import HINT_RULES, apply_rules, collect_findings
+from expense_agent.trips import overnight_stays
 
 TRACKING_URI = f"sqlite:///{PROJECT_ROOT / 'mlflow.db'}"
 EXPERIMENT_04 = "04_anomaly_model"
@@ -174,7 +175,7 @@ def start_states(
     claims = to_claims(claims_df)
     findings = batch_rule_findings(claims, policy)
     anomaly = batch_prepass(claims_df, model, threshold)
-    return {
+    states = {
         claim.claim_id: {
             "claim": claim,
             **anomaly[claim.claim_id],
@@ -182,3 +183,6 @@ def start_states(
         }
         for claim in claims
     }
+    for claim_id, stay in overnight_stays(claims).items():
+        states[claim_id]["overnight_stay"] = stay
+    return states
