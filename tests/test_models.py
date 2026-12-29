@@ -93,3 +93,10 @@ def test_hint_is_not_a_flag() -> None:
 def test_claim_is_frozen(claims: list[Claim]) -> None:
     with pytest.raises(ValidationError):
         claims[0].amount = 1.0
+
+
+def test_every_client_meal_keeps_its_attendee_names(claims: list[Claim]) -> None:
+    client_meals = [c for c in claims if c.category == "Client Meals"]
+    assert len(client_meals) == 32  # generated data, seed 42
+    assert all(c.attendee_names for c in client_meals)
+    assert not any(c.attendee_names for c in claims if c not in client_meals)

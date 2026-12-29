@@ -56,6 +56,7 @@ class Claim(BaseModel):
     city: str | None = None
     nights: int | None = Field(default=None, ge=0)
     attendees: int | None = Field(default=None, ge=0)
+    attendee_names: str | None = None  # who attended a client meal (POL-2.4)
     fare_class: str | None = None
     flight_hours: float | None = None
     rental_class: str | None = None

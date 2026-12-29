@@ -29,7 +29,7 @@ POLICY_DOC_PATH = PROJECT_ROOT / "docs" / "expense_policy.md"
 POLICY_TEXT = POLICY_DOC_PATH.read_text(encoding="utf-8")
 POLICY_IDS = tuple(dict.fromkeys(re.findall(r"POL-\d+\.\d+", POLICY_TEXT)))
 DENIAL_IDS = tuple(ref for ref in POLICY_IDS if not ref.startswith("POL-5."))
-PROMPT_VERSION = "review-v4"  # v3 prompt + the hotel stay that covers a meal
+PROMPT_VERSION = "review-v5"  # v4 + attendee_names (in progress, not run yet)
 
 Route = Literal["auto_approve", "auto_deny", "manager_review", "finance_review"]
 PolicyRef = Annotated[str, Field(pattern=POLICY_REF_PATTERN)]
