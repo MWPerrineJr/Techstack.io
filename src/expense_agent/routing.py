@@ -8,6 +8,7 @@ a human must look(05 cells 6 and 7). Thresholds come from
 
 from typing import Any
 
+from expense_agent.injection import injection_signs
 from expense_agent.paths import POLICY_PATH
 from expense_agent.policy import load_policy
 from expense_agent.review import DENIAL_IDS, ReviewState, Route
@@ -23,7 +24,8 @@ JUDGEMENT_REFS = ("POL-5.3", "POL-5.4")  # vague purpose, category mismatch
 def escalation_reasons(state: ReviewState) -> list[str]:
     """List every reason this claim needs a human; empty means none (POL-5)."""
     primary = state["primary_decision"]
-    reasons = []
+    # first, so no later branch can skip it; not a POL section, so no ref
+    reasons = [f"SECURITY {sign}" for sign in injection_signs(state["claim"])]
     for flag in state["flags"]:
         if flag.policy_ref.startswith("POL-5."):
             reasons.append(f"{flag.policy_ref} {flag.code}")
