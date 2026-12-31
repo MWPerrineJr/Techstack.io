@@ -21,6 +21,7 @@ from expense_agent.rules import (
     check_high_value,
     check_late,
     check_mileage,
+    check_missing_miles,
     check_missing_purpose,
     check_near_cap,
     check_prohibited_hint,
@@ -193,6 +194,10 @@ def test_mileage_rate_outside_bands_raises(policy: Policy) -> None:
         ("Client Meals", "Corner Bar", "Wine w/ Acme", None),  # POL-2.4
         ("Meals", "Hotel", "In-room movies", "POL-3.6"),
         ("Meals", "Cafe", "Workspace lunch", None),  # "spa" inside a word
+        ("Mileage", "Personal vehicle", "92 business miles", None),  # POL-2.6
+        ("Mileage", "Personal vehicle", "Personal laptop", "POL-3.2"),
+        ("Mileage", "Personal Shopper Inc", "92 business miles", "POL-3.2"),
+        ("Home Office", "Personal vehicle", "Desk", "POL-3.2"),  # not mileage
     ],
 )
 def test_prohibited_hint(
@@ -231,6 +236,34 @@ def test_software_vendor(
 ) -> None:
     claim = make_claim("Software", merchant=vendor)
     assert code_of(check_software_vendor(claim, policy)) == expected
+
+
+@pytest.mark.parametrize(
+    ("category", "miles", "expected"),
+    [
+        ("Mileage", None, "missing_miles"),
+        ("Mileage", 92, None),
+        ("Meals", None, None),  # only mileage needs miles
+    ],
+)
+def test_missing_miles(
+    make_claim: MakeClaim,
+    policy: Policy,
+    category: str,
+    miles: int | None,
+    expected: str | None,
+) -> None:
+    claim = make_claim(category, miles=miles)
+    assert code_of(check_missing_miles(claim, policy)) == expected
+
+
+def test_pipeline_reviews_milage_without_mileage(
+    make_claim: MakeClaim, policy: Policy
+) -> None:
+    claim = make_claim("Mileage", miles=None, amount=900.00)
+    row = run_rules([claim], policy).iloc[0]
+    assert row["rule_decision"] == "review"
+    assert row["flags"] == ["missing_miles"]
 
 
 # --- Escalation flags (POL-5.1 - 5.3) ----------------------------------------
@@ -441,7 +474,7 @@ def test_baseline_on_generated_data(claims: list[Claim], policy: Policy) -> None
     denied = results["rule_decision"] == "deny"
     assert results.loc[denied, "violations"].map(len).gt(0).all()
     counts = results["rule_decision"].value_counts().to_dict()
-    assert counts == {"approve": 237, "deny": 62, "review": 31}
+    assert counts == {"approve": 244, "deny": 62, "review": 24}
     approved = results["rule_decision"] == "approve"
     hinted = results["hints"].map(len).gt(0)
     assert (approved & hinted).sum() == 25  # notebook 04 cell 4g

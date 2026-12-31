@@ -36,6 +36,7 @@ categories:
   Ground Transport:                   # POL-2.5
     allowed_rental_classes: ["Economy", "Compact", "Mid-size"]
   Mileage:                            # POL-2.6 (IRS business rate, date-dependent)
+    own_vehicle_merchant: "Personal vehicle"  # not a vendor: the employee's own car
     rates:
       - {from: "2026-01-01", to: "2026-06-30", rate: 0.725}
       - {from: "2026-07-01", to: "2026-12-31", rate: 0.76}

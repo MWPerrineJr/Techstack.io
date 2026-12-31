@@ -189,6 +189,18 @@ def check_mileage(claim: Claim, policy: Policy) -> Violation | None:
     )
 
 
+def is_own_vehicle(claim: Claim, policy: Policy) -> bool:
+    """Tell whether a mileage claim names the employee's own car (POL-2.6).
+
+    That merchant is not a vendor, so checks that judge the vendor's
+    name (POL-3.2 keywords, POL-5.4 mismatch) have nothing to judge.
+    """
+    if claim.category != "Mileage":
+        return False
+    own_vehicle = policy["categories"]["Mileage"]["own_vehicle_merchant"]
+    return claim.merchant.casefold() == own_vehicle.casefold()
+
+
 # --- Review flags (POL-2.8, POL-3) ----------------------------------------
 
 
@@ -205,8 +217,15 @@ def compile_prohibited(
 
 
 def check_prohibited_hint(claim: Claim, policy: Policy) -> Flag | None:
-    """Hint at a possible POL-3 item from merchant/description text."""
-    text = f"{claim.merchant} {claim.description}"
+    """Hint at a possible POL-3 item from merchant/description text.
+
+    The words "Personal vehicle" on a mileage claim are skipped
+    (POL-2.6 allows it); its description is still searched.
+    """
+    text = claim.description
+    if not is_own_vehicle(claim, policy):
+        text = f"{claim.merchant} {text}"
+
     for item, pattern in compile_prohibited(policy):
         alcohol = item["code"] == "ALCOHOL_NO_CLIENT"
         if alcohol and claim.category == "Client Meals":
@@ -233,6 +252,21 @@ def check_software_vendor(claim: Claim, policy: Policy) -> Flag | None:
         code="unapproved_vendor",
         policy_ref="POL-2.8",
         detail=f"vendor {claim.merchant!r} needs IT approval",
+    )
+
+
+def check_missing_miles(claim: Claim, policy: Policy) -> Flag | None:
+    """Flag mileage with no miles: the amount cannot be checked (POL-2.6).
+
+    ``policy`` is unused but kept so every rule has the same signature.
+    """
+    if claim.category != "Mileage" or claim.miles is not None:
+        return None
+    return Flag(
+        claim_id=claim.claim_id,
+        code="missing_miles",
+        policy_ref="POL-2.6",
+        detail=f"${claim.amount:,.2f} claimed with no miles given",
     )
 
 
@@ -400,7 +434,11 @@ SINGLE_CLAIM_RULES: list[Rule[Violation]] = [
     check_rental_class,
     check_mileage,
 ]
-FLAG_RULES: list[Rule[Flag]] = [check_prohibited_hint, check_software_vendor]
+FLAG_RULES: list[Rule[Flag]] = [
+    check_prohibited_hint,
+    check_software_vendor,
+    check_missing_miles,
+]
 ESCALATION_RULES: list[Rule[Flag]] = [
     check_high_value,
     check_near_cap,

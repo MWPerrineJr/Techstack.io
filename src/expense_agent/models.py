@@ -29,6 +29,7 @@ FlagCode = Literal[
     "high_value",
     "near_cap",
     "missing_purpose",
+    "missing_miles",
 ]
 HintCode = Literal["weekend_lodging"]
 
