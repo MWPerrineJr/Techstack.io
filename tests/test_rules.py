@@ -257,7 +257,7 @@ def test_missing_miles(
     assert code_of(check_missing_miles(claim, policy)) == expected
 
 
-def test_pipeline_reviews_milage_without_mileage(
+def test_pipeline_reviews_milage_without_miles(
     make_claim: MakeClaim, policy: Policy
 ) -> None:
     claim = make_claim("Mileage", miles=None, amount=900.00)

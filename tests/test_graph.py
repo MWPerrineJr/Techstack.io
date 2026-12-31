@@ -144,6 +144,28 @@ def test_missing_purpose_is_not_asked(meal: Claim) -> None:
     assert set(build_typed_questions(no_purpose)) == {"category_mismatch"}
 
 
+@pytest.mark.parametrize(
+    ("merchant", "expected"),
+    [
+        ("Personal vehicle", {"vague_purpose"}),
+        ("Best Buy", {"vague_purpose", "category_mismatch"}),
+    ],
+)
+def test_own_vehicle_is_not_asked_about_mismatch(
+    make_claim: Callable[..., Claim], merchant: str, expected: set[str]
+) -> None:
+    claim = make_claim("Mileage", merchant=merchant)
+    assert set(build_typed_questions(claim)) == expected
+
+
+def test_no_questions_means_no_jev_call(make_claim: Callable[..., Claim]) -> None:
+    claim = make_claim("Mileage", business_purpose=None)
+    jev = StubJev()
+    checks = make_typed_checks_node(jev)({"claim": claim})["typed_checks"]
+    assert checks["scores"] == {}
+    assert jev.payloads == []  # not called, so nothing to fail on
+
+
 CONFIG = {"configurable": {"thread_id": "test"}}
 MANAGER_YES = answer_as("M. Lee", "approve")
 MANAGER_NO = answer_as("M. Lee", "deny", "POL-2.3")

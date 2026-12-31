@@ -31,7 +31,12 @@ from expense_agent.review import (
     stored_decision,
 )
 from expense_agent.routing import next_step, router_node
-from expense_agent.rules import HINT_RULES, apply_rules, collect_findings
+from expense_agent.rules import (
+    HINT_RULES,
+    apply_rules,
+    collect_findings,
+    is_own_vehicle,
+)
 
 POLICY = load_policy(POLICY_PATH)
 TYPED_CHECKS_VERSION = "typed-v3"  # change it whenever a question changes
@@ -147,8 +152,11 @@ def build_typed_questions(claim: Claim) -> dict[str, Noul]:
     """Return the questions that apply to this claim (POL-5.3, POL-5.4).
 
     A missing purpose is already flagged by the rules, so it is not asked.
+    The employee's own car is not a vendor, so a mismatch is not asked.
     """
-    questions = {"category_mismatch": CATEGORY_MISMATCH}
+    questions = {}
+    if not is_own_vehicle(claim, POLICY):
+        questions["category_mismatch"] = CATEGORY_MISMATCH
     if claim.business_purpose is not None:
         questions["vague_purpose"] = VAGUE_PURPOSE
     return questions
@@ -163,6 +171,14 @@ def make_typed_checks_node(checker: TypedChecker) -> Node:
     def typed_checks_node(state: ReviewState) -> dict[str, Any]:
         claim = state["claim"]
         questions = build_typed_questions(claim)
+        if not questions:  # own vehicle and no purpose: nothing to ask
+            return {
+                "typed_checks": {
+                    "scores": {},
+                    "model": None,
+                    "version": TYPED_CHECKS_VERSION,
+                }
+            }
         payload = {"claim": claim.model_dump(include=TYPED_FIELDS)}
         response = checker.run_sync(payload, questions)
         scores = {name: response.answers[name].probability for name in questions}
