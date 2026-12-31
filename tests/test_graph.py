@@ -80,7 +80,7 @@ def test_primary_node_stamps_prompt_and_model(meal: Claim) -> None:
     decision = node({"claim": meal})["primary_decision"]
     assert decision["decision"] == "approve"
     assert decision["model"] == "gpt-stub"
-    assert decision["prompt_version"] == "review-v5"
+    assert decision["prompt_version"] == "review-v6"
 
 
 def test_checker_is_blind_to_the_primary(meal: Claim) -> None:

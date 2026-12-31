@@ -11,7 +11,7 @@ Numeric limits in this document mirror `config/policy.yaml`. If the two ever dis
 
 **POL-1.2 Timely submission.** Expenses must be submitted within **60 days** of the expense date. Later submissions are denied.
 
-**POL-1.3 Receipts.** An itemized receipt is required for any expense over **$75.00**. Items over $75 without a receipt are denied.
+**POL-1.3 Receipts.** An itemized receipt is required for any expense over **$75.00**. Items over $75 without a receipt are denied. Mileage needs no receipt.
 
 **POL-1.4 No duplicates.** An expense may be claimed only once. Claims matching an earlier claim (same employee, date, merchant, and amount) are denied.
 

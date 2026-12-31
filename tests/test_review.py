@@ -66,6 +66,12 @@ def test_prompt_carries_the_policy() -> None:
     assert "{POLICY_TEXT}" not in SYSTEM_PROMPT  # 12-14: missing f prefix
 
 
+def test_prompt_exempts_mileage_from_receipts() -> None:
+    # the code always did (rules.check_receipt); until v6 the policy did not say so
+    receipts = SYSTEM_PROMPT.split("**POL-1.3")[1].split("**POL-1.4")[0]
+    assert "Mileage needs no receipt" in receipts
+
+
 def test_prompt_leaves_vague_purposes_to_pol_5() -> None:
     rules = SYSTEM_PROMPT.removesuffix(POLICY_TEXT)
     assert "vague purpose, confidence, disagreement" in rules
